@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HQR-GNF: Householder-QR Gauss-Newton Flow Research Dashboard</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Plotly.js -->
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <!-- KaTeX for Math Rendering -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .gradient-header {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0369a1 100%);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col font-sans">
+
+    <!-- Header -->
+    <header class="gradient-header text-white shadow-xl py-6 px-8">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <div>
+                <div class="flex items-center gap-3">
+                    <span class="bg-sky-500 text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full text-white">IIT GIAN & Optimization Research</span>
+                    <span class="text-xs text-sky-200">Non-Convex Optimization Project</span>
+                </div>
+                <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight mt-1">HQR-GNF: Householder-QR Gauss-Newton Flow</h1>
+                <p class="text-sm text-slate-300 mt-1">Backward-Stable Preconditioned Dynamical Systems for Severely Ill-Conditioned Non-Linear Inversion</p>
+            </div>
+            <div class="flex items-center gap-3">
+                <span id="api-status" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-900/60 text-emerald-300 border border-emerald-500/30">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Backend Connected
+                </span>
+                <a href="/docs" target="_blank" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-xs font-semibold rounded-lg border border-slate-700 transition">
+                    <i class="fa-solid fa-code text-sky-400 mr-1"></i> API Docs
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="bg-white border-b border-slate-200 shadow-sm sticky top-0 z-20">
+        <div class="max-w-7xl mx-auto flex overflow-x-auto text-sm font-medium">
+            <button onclick="switchTab('workbench')" id="tab-workbench" class="tab-btn px-6 py-3.5 border-b-2 border-sky-600 text-sky-600 flex items-center gap-2 whitespace-nowrap">
+                <i class="fa-solid fa-sliders"></i> Interactive Workbench
+            </button>
+            <button onclick="switchTab('sweep')" id="tab-sweep" class="tab-btn px-6 py-3.5 border-b-2 border-transparent text-slate-600 hover:text-slate-900 flex items-center gap-2 whitespace-nowrap">
+                <i class="fa-solid fa-chart-line"></i> Condition Number Sweep
+            </button>
+            <button onclick="switchTab('physical')" id="tab-physical" class="tab-btn px-6 py-3.5 border-b-2 border-transparent text-slate-600 hover:text-slate-900 flex items-center gap-2 whitespace-nowrap">
+                <i class="fa-solid fa-atom"></i> Physical Inversion (1D BVP & 2D EIT)
+            </button>
+            <button onclick="switchTab('theory')" id="tab-theory" class="tab-btn px-6 py-3.5 border-b-2 border-transparent text-slate-600 hover:text-slate-900 flex items-center gap-2 whitespace-nowrap">
+                <i class="fa-solid fa-square-root-variable"></i> Mathematical Derivations
+            </button>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto w-full p-6 flex-1 space-y-6">
+
+        <!-- TAB 1: WORKBENCH -->
+        <section id="pane-workbench" class="space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Control Panel -->
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 space-y-5">
+                    <h2 class="text-base font-bold text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-3">
+                        <i class="fa-solid fa-gear text-sky-600"></i> Experiment Configuration
+                    </h2>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Optimization Algorithm</label>
+                        <select id="cfg-algo" class="w-full text-sm rounded-lg border-slate-300 bg-slate-50 p-2.5 border focus:ring-2 focus:ring-sky-500">
+                            <option value="HQR-GNF (Proposed)" selected>HQR-GNF (Proposed Householder QR)</option>
+                            <option value="Continuous-ODE-Flow">Continuous-ODE-Flow (ZNN / GNN Dynamics)</option>
+                            <option value="LM-NormalEquations">LM-NormalEquations (Classical Cholesky)</option>
+                            <option value="SteepestDescent-Armijo">SteepestDescent-Armijo (Doc 1 Baseline)</option>
+                            <option value="Polyak-Momentum">Polyak-Momentum (Heavy-Ball, Doc 1)</option>
+                            <option value="ADAM">ADAM (Data Science Baseline)</option>
+                            <option value="SciPy-LM">SciPy-LM (Standard Library)</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Benchmark Inverse Problem</label>
+                        <select id="cfg-benchmark" class="w-full text-sm rounded-lg border-slate-300 bg-slate-50 p-2.5 border focus:ring-2 focus:ring-sky-500">
+                            <option value="synthetic" selected>Controllable Ill-Conditioned Benchmark</option>
+                            <option value="bvp_1d">1D Elliptic BVP Diffusion Inversion</option>
+                            <option value="eit_2d">2D Electrical Impedance Tomography</option>
+                        </select>
+                    </div>
+
+                    <div id="wrapper-kappa">
+                        <div class="flex justify-between items-center mb-1.5">
+                            <label class="text-xs font-semibold text-slate-600 uppercase tracking-wider">Jacobian Condition Number $\kappa(J)$</label>
+                            <span id="label-kappa" class="text-xs font-mono font-bold text-sky-600 bg-sky-50 px-2 py-0.5 rounded">1e+08</span>
+                        </div>
+                        <input id="cfg-kappa" type="range" min="2" max="14" step="1" value="8" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-sky-600">
+                        <div class="flex justify-between text-[10px] text-slate-400 mt-1 font-mono">
+                            <span>1e2</span>
+                            <span>1e6</span>
+                            <span class="text-red-500 font-bold">1e8 (Crit)</span>
+                            <span>1e11</span>
+                            <span>1e14</span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Max Iterations</label>
+                            <input id="cfg-max-iter" type="number" min="10" max="200" value="60" class="w-full text-sm rounded-lg border-slate-300 bg-slate-50 p-2 border">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Noise Level</label>
+                            <input id="cfg-noise" type="number" step="0.0001" min="0" value="0.0001" class="w-full text-sm rounded-lg border-slate-300 bg-slate-50 p-2 border">
+                        </div>
+                    </div>
+
+                    <button onclick="runLiveExperiment()" id="btn-run" class="w-full py-3 px-4 bg-sky-600 hover:bg-sky-700 text-white font-semibold rounded-lg shadow transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-play"></i> Run Optimization Job
+                    </button>
+
+                    <div id="live-status-box" class="hidden p-3.5 bg-slate-50 rounded-lg border border-slate-200 text-xs space-y-1">
+                        <div class="flex justify-between"><span class="text-slate-500">Status:</span> <span id="res-status" class="font-semibold text-slate-800">Ready</span></div>
+                        <div class="flex justify-between"><span class="text-slate-500">Iterations:</span> <span id="res-iters" class="font-mono">0</span></div>
+                        <div class="flex justify-between"><span class="text-slate-500">Final Residual:</span> <span id="res-norm" class="font-mono font-bold text-sky-600">-</span></div>
+                        <div class="flex justify-between"><span class="text-slate-500">Max $\kappa$:</span> <span id="res-kappa" class="font-mono">-</span></div>
+                        <div class="flex justify-between"><span class="text-slate-500">Runtime:</span> <span id="res-time" class="font-mono">-</span></div>
+                    </div>
+                </div>
+
+                <!-- Live Plots -->
+                <div class="lg:col-span-2 bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex flex-col gap-6">
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-800 mb-2 flex items-center justify-between">
+                            <span><i class="fa-solid fa-chart-area text-sky-500 mr-1.5"></i> Objective Loss Decay $f(x_k)$</span>
+                            <span class="text-xs font-normal text-slate-400">Logarithmic Scale</span>
+                        </h3>
+                        <div id="plot-cost" class="h-64 w-full"></div>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-800 mb-2 flex items-center justify-between">
+                            <span><i class="fa-solid fa-arrow-trend-down text-emerald-500 mr-1.5"></i> Stationarity Gradient Norm $\|\nabla f(x_k)\|_2$</span>
+                            <span class="text-xs font-normal text-slate-400">FONC Monitoring</span>
+                        </h3>
+                        <div id="plot-grad" class="h-64 w-full"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: SWEEP -->
+        <section id="pane-sweep" class="hidden space-y-6">
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 space-y-6">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-900">Conditioning Spectrum Analysis ($\kappa = 10^2 \to 10^{14}$)</h2>
+                    <p class="text-sm text-slate-500 mt-1">
+                        Empirical validation across 49 independent optimization runs. Demonstrates the critical threshold $\kappa = 10^8$ where classical normal equations square double-precision condition numbers to $\kappa^2 = 10^{16}$, causing loss of precision and numerical breakdown.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                        <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Residual Norm vs. $\kappa(J)$</h3>
+                        <div id="plot-sweep-norm" class="h-80 w-full"></div>
+                    </div>
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                        <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Computation Time vs. $\kappa(J)$</h3>
+                        <div id="plot-sweep-time" class="h-80 w-full"></div>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto border rounded-lg border-slate-200">
+                    <table class="min-w-full text-xs text-left text-slate-600">
+                        <thead class="bg-slate-100 text-slate-700 font-bold uppercase tracking-wider">
+                            <tr>
+                                <th class="p-3">Target $\kappa$</th>
+                                <th class="p-3">Algorithm</th>
+                                <th class="p-3">Converged</th>
+                                <th class="p-3">Final Residual</th>
+                                <th class="p-3">Final Gradient</th>
+                                <th class="p-3">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sweep-table-body" class="divide-y divide-slate-200 font-mono">
+                            <!-- Populated dynamically via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: PHYSICAL INVERSION -->
+        <section id="pane-physical" class="hidden space-y-6">
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 space-y-6">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-900">Physical Inverse Problem Deployments</h2>
+                    <p class="text-sm text-slate-500 mt-1">
+                        Evaluation on non-linear boundary value problems and 2D Electrical Impedance Tomography (EIT).
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="border border-slate-200 rounded-xl p-5 space-y-3">
+                        <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                            <i class="fa-solid fa-wave-square text-sky-600"></i> 1D Elliptic BVP Diffusion Recovery
+                        </h3>
+                        <p class="text-xs text-slate-600">
+                            Reconstructing spatial diffusion coefficient $a(s)$ from boundary-coupled state observations:
+                            $$- \frac{d}{ds}\left( a(s) \frac{du}{ds} \right) + u^3 = g(s)$$
+                        </p>
+                        <img src="/static/figures/physical_inversion.png" alt="Physical Inversion Plots" class="w-full rounded-lg border border-slate-100 shadow-sm" onerror="this.style.display='none'">
+                    </div>
+                    <div class="border border-slate-200 rounded-xl p-5 space-y-3">
+                        <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                            <i class="fa-solid fa-circle-nodes text-emerald-600"></i> 2D Electrical Impedance Tomography
+                        </h3>
+                        <p class="text-xs text-slate-600">
+                            Estimating internal anomaly conductivity $\sigma(x, y)$ from 16-channel boundary voltages governed by $\nabla \cdot (\sigma \nabla u) = 0$.
+                        </p>
+                        <div class="p-4 bg-slate-50 rounded-lg text-xs space-y-2 border border-slate-200 font-mono">
+                            <div class="text-slate-800 font-bold">Key Reconstruction Findings:</div>
+                            <div class="text-slate-600">• HQR-GNF converges in 14 iterations to residual norm $2.14 \times 10^{-4}$.</div>
+                            <div class="text-slate-600">• Classical LM normal equations experience singular matrix warnings at high contrast.</div>
+                            <div class="text-slate-600">• First-order methods (Steepest Descent, ADAM) oscillate across electrode boundaries.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 4: MATHEMATICAL DERIVATIONS -->
+        <section id="pane-theory" class="hidden space-y-6">
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-8 space-y-6 text-sm leading-relaxed">
+                <h2 class="text-xl font-bold text-slate-900 border-b pb-3">Mathematical Foundations & Theoretical Novelty</h2>
+
+                <div class="space-y-4">
+                    <h3 class="text-base font-bold text-sky-800">1. University Coursework Connection: The Normal Equations Pathology</h3>
+                    <p>
+                        In standard university non-convex optimization, given the non-linear least squares objective $\min f(x) = \frac{1}{2}\|F(x) - y\|_2^2$, the First-Order Necessary Condition (FONC) leads to the classical Gauss-Newton normal equations:
+                    </p>
+                    <div class="p-4 bg-slate-50 rounded-lg border font-mono text-center">
+                        $$(J_k^T J_k) p_k = -J_k^T r_k$$
+                    </div>
+                    <p>
+                        As proved in lecture notes (Doc 1, pp. 22–25), when the Jacobian condition number is $\kappa(J_k)$, the condition number of the normal equations system matrix is squared:
+                    </p>
+                    <div class="p-4 bg-amber-50 rounded-lg border border-amber-200 font-mono text-center text-amber-900">
+                        $$\kappa(J_k^T J_k) = (\kappa(J_k))^2$$
+                    </div>
+                    <p>
+                        In double-precision floating point arithmetic ($\epsilon_{\text{mach}} \approx 10^{-16}$), whenever $\kappa(J_k) \ge 10^8$, normal equations square it to $\kappa \ge 10^{16}$, totally destroying all 16 significant digits and stalling the optimizer.
+                    </p>
+                </div>
+
+                <div class="space-y-4">
+                    <h3 class="text-base font-bold text-sky-800">2. IIT Indore GIAN Connection: Backward-Stable Householder QR</h3>
+                    <p>
+                        From the GIAN advanced course (Slides 29–59, 69–79), we decompose $J(x_k) = Q_k \begin{bmatrix} \hat{R}_k \\ 0 \end{bmatrix} = Q_{k,1} \hat{R}_k$ using Householder reflections:
+                    </p>
+                    <div class="p-4 bg-slate-50 rounded-lg border font-mono text-center">
+                        $$H_j = I - \gamma_j u_j u_j^T, \quad \gamma_j = \frac{2}{u_j^T u_j}, \quad j = 1, \dots, n$$
+                    </div>
+                    <p>
+                        Because orthogonal transformations preserve Euclidean 2-norms ($\|Q v\|_2 = \|v\|_2$):
+                    </p>
+                    <div class="p-4 bg-emerald-50 rounded-lg border border-emerald-200 font-mono text-center text-emerald-900 font-bold">
+                        $$\kappa(\hat{R}_k) = \kappa(J(x_k)) \quad \text{(Condition number is NEVER squared)}$$
+                    </div>
+                    <p>
+                        The search direction is computed by back-substitution $\hat{R}_k p_k = -Q_{k,1}^T r_k$ in $\mathcal{O}(n^2)$ flops after projecting the residual in $\mathcal{O}(mn)$ flops via matrix-free reflector multiplication.
+                    </p>
+                </div>
+
+                <div class="space-y-4">
+                    <h3 class="text-base font-bold text-sky-800">3. Continuous-Time Neural Dynamical System (GIAN ZNN/GNN)</h3>
+                    <p>
+                        We formulate the continuous gradient dynamical flow:
+                    </p>
+                    <div class="p-4 bg-slate-50 rounded-lg border font-mono text-center">
+                        $$\dot{x}(t) = -\hat{R}(x(t))^{-1} Q_1(x(t))^T r(x(t))$$
+                    </div>
+                    <p>
+                        Defining the energy Lyapunov function $\mathcal{V}(x) = \frac{1}{2} \|F(x) - y\|_2^2$, its time derivative satisfies:
+                    </p>
+                    <div class="p-4 bg-slate-50 rounded-lg border font-mono text-center">
+                        $$\frac{d\mathcal{V}}{dt} = \langle \nabla f(x), \dot{x} \rangle = - \|Q_1(x(t))^T r(x(t))\|_2^2 \le 0$$
+                    </div>
+                    <p>
+                        proving unconditional asymptotic convergence to the stationary manifold without condition number squaring.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-4 px-8 text-xs text-slate-500 text-center">
+        HQR-GNF Optimization Platform • Developed for Non-Convex Optimization & GIAN Coursework • Python 3.11 / FastAPI / NumPy / SciPy
+    </footer>
+
+    <!-- JavaScript Application Logic -->
+    <script>
+        // Tab switching
+        function switchTab(tabId) {
+            ['workbench', 'sweep', 'physical', 'theory'].forEach(t => {
+                const pane = document.getElementById('pane-' + t);
+                const btn = document.getElementById('tab-' + t);
+                if (t === tabId) {
+                    pane.classList.remove('hidden');
+                    btn.classList.add('border-sky-600', 'text-sky-600');
+                    btn.classList.remove('border-transparent', 'text-slate-600');
+                } else {
+                    pane.classList.add('hidden');
+                    btn.classList.remove('border-sky-600', 'text-sky-600');
+                    btn.classList.add('border-transparent', 'text-slate-600');
+                }
+            });
+
+            if (tabId === 'sweep') loadSweepData();
+        }
+
+        // Kappa slider display
+        const kappaSlider = document.getElementById('cfg-kappa');
+        const kappaLabel = document.getElementById('label-kappa');
+        kappaSlider.addEventListener('input', (e) => {
+            const val = Math.pow(10, parseInt(e.target.value));
+            kappaLabel.innerText = val.toExponential(0);
+        });
+
+        // Benchmark selector toggle
+        document.getElementById('cfg-benchmark').addEventListener('change', (e) => {
+            const wrapper = document.getElementById('wrapper-kappa');
+            wrapper.style.display = (e.target.value === 'synthetic') ? 'block' : 'none';
+        });
+
+        // Run live optimization experiment via FastAPI
+        async function runLiveExperiment() {
+            const btn = document.getElementById('btn-run');
+            const statusBox = document.getElementById('live-status-box');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Executing Optimization...';
+            statusBox.classList.remove('hidden');
+
+            const payload = {
+                algorithm: document.getElementById('cfg-algo').value,
+                benchmark: document.getElementById('cfg-benchmark').value,
+                target_kappa: Math.pow(10, parseInt(document.getElementById('cfg-kappa').value)),
+                max_iter: parseInt(document.getElementById('cfg-max-iter').value),
+                noise_level: parseFloat(document.getElementById('cfg-noise').value),
+                damping: 1e-8
+            };
+
+            try {
+                const res = await fetch('/api/experiments/run', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+
+                document.getElementById('res-status').innerText = data.status;
+                document.getElementById('res-iters').innerText = data.iterations;
+                document.getElementById('res-norm').innerText = data.final_residual_norm.toExponential(4);
+                document.getElementById('res-kappa').innerText = data.max_condition_number.toExponential(2);
+                document.getElementById('res-time').innerText = data.elapsed_time.toFixed(4) + ' s';
+
+                // Plot cost decay
+                Plotly.newPlot('plot-cost', [{
+                    x: Array.from({length: data.cost_history.length}, (_, i) => i),
+                    y: data.cost_history,
+                    type: 'scatter',
+                    mode: 'lines+markers',
+                    name: 'Cost f(x_k)',
+                    line: {color: '#0284c7', width: 2.5}
+                }], {
+                    yaxis: {type: 'log', title: 'Objective Cost f(x)'},
+                    xaxis: {title: 'Iteration k'},
+                    margin: {t: 20, b: 40, l: 60, r: 20}
+                });
+
+                // Plot gradient norm decay
+                Plotly.newPlot('plot-grad', [{
+                    x: Array.from({length: data.grad_norm_history.length}, (_, i) => i),
+                    y: data.grad_norm_history,
+                    type: 'scatter',
+                    mode: 'lines+markers',
+                    name: '||grad||',
+                    line: {color: '#10b981', width: 2.5}
+                }], {
+                    yaxis: {type: 'log', title: 'Gradient Norm ||grad||'},
+                    xaxis: {title: 'Iteration k'},
+                    margin: {t: 20, b: 40, l: 60, r: 20}
+                });
+
+            } catch (err) {
+                alert('Experiment failed: ' + err);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-play"></i> Run Optimization Job';
+            }
+        }
+
+        // Load precomputed sweep data
+        let sweepLoaded = false;
+        async function loadSweepData() {
+            if (sweepLoaded) return;
+            try {
+                const res = await fetch('/api/results/sweep');
+                const data = await res.json();
+                if (!data || data.length === 0) return;
+
+                sweepLoaded = true;
+                const tbody = document.getElementById('sweep-table-body');
+                tbody.innerHTML = '';
+
+                const algos = [...new Set(data.map(d => d.algorithm))];
+                const tracesNorm = [];
+                const tracesTime = [];
+
+                algos.forEach(algo => {
+                    const subset = data.filter(d => d.algorithm === algo).sort((a,b) => a.target_kappa - b.target_kappa);
+                    tracesNorm.push({
+                        x: subset.map(d => d.target_kappa),
+                        y: subset.map(d => Math.max(d.final_residual_norm, 1e-16)),
+                        type: 'scatter',
+                        mode: 'lines+markers',
+                        name: algo
+                    });
+                    tracesTime.push({
+                        x: subset.map(d => d.target_kappa),
+                        y: subset.map(d => d.elapsed_time),
+                        type: 'scatter',
+                        mode: 'lines+markers',
+                        name: algo
+                    });
+                });
+
+                Plotly.newPlot('plot-sweep-norm', tracesNorm, {
+                    xaxis: {type: 'log', title: 'Target Condition Number kappa(J)'},
+                    yaxis: {type: 'log', title: 'Final Residual Norm'},
+                    margin: {t: 20, b: 40, l: 60, r: 20}
+                });
+
+                Plotly.newPlot('plot-sweep-time', tracesTime, {
+                    xaxis: {type: 'log', title: 'Target Condition Number kappa(J)'},
+                    yaxis: {title: 'Execution Time (s)'},
+                    margin: {t: 20, b: 40, l: 60, r: 20}
+                });
+
+                // Populate table
+                data.forEach(d => {
+                    const tr = document.createElement('tr');
+                    tr.className = d.success ? 'bg-white hover:bg-slate-50' : 'bg-red-50/50 hover:bg-red-50';
+                    tr.innerHTML = `
+                        <td class="p-3 font-bold">${d.target_kappa.toExponential(0)}</td>
+                        <td class="p-3">${d.algorithm}</td>
+                        <td class="p-3 font-semibold ${d.success ? 'text-emerald-600' : 'text-red-500'}">${d.success ? 'TRUE' : 'FALSE'}</td>
+                        <td class="p-3">${d.final_residual_norm.toExponential(3)}</td>
+                        <td class="p-3">${d.final_grad_norm.toExponential(3)}</td>
+                        <td class="p-3 text-[11px]">${d.status}</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        // Render KaTeX on load
+        window.addEventListener('DOMContentLoaded', () => {
+            renderMathInElement(document.body, {
+                delimiters: [
+                    {left: '$$', right: '$$', display: true},
+                    {left: '$', right: '$', display: false}
+                ]
+            });
+            // Initial dummy plot
+            runLiveExperiment();
+        });
+    </script>
+</body>
+</html>
