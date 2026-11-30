@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.env
+venv/
+env/
+.pytest_cache/
+
+# Experiment outputs
+experiments/logs/*.csv
+experiments/figures/*.png
+experiments/figures/*.pdf
