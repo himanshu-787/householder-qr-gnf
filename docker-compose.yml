@@ -1,0 +1,22 @@
+version: '3.8'
+
+services:
+  hqr-gnf-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: hqr_gnf_research_platform
+    ports:
+      - "8000:8000"
+    environment:
+      - PYTHONUNBUFFERED=1
+      - ENVIRONMENT=production
+    volumes:
+      - ./experiments/logs:/app/experiments/logs
+      - ./experiments/figures:/app/experiments/figures
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
