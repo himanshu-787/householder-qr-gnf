@@ -1,0 +1,289 @@
+\documentclass[11pt,a4paper]{report}
+
+% ============================================================================
+% PACKAGES
+% ============================================================================
+\usepackage[margin=0.85in,top=0.9in,bottom=0.9in,headheight=14pt]{geometry}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage[table]{xcolor}
+\usepackage{float}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tocloft}
+\usepackage{enumitem}
+\usepackage{cite}
+\usepackage{xurl}
+\usepackage[colorlinks=true,linkcolor=blue!65!black,citecolor=blue!65!black,urlcolor=blue!65!black,bookmarksnumbered=true]{hyperref}
+\usepackage[nameinlink,noabbrev]{cleveref}
+
+% ============================================================================
+% THEOREM & CHAPTER FORMATTING
+% ============================================================================
+\newtheorem{theorem}{Theorem}[chapter]
+\newtheorem{definition}{Definition}[chapter]
+\newtheorem{lemma}{Lemma}[chapter]
+\newtheorem{remark}{Remark}[chapter]
+
+% Keep chapters flowing cleanly without forced blank half-pages
+\titleclass{\chapter}{straight}
+\titleformat{\chapter}[hang]
+  {\normalfont\large\bfseries\color{black}}
+  {CHAPTER \thechapter:}
+  {0.6em}
+  {}
+\titlespacing*{\chapter}{0pt}{16pt}{6pt}
+
+\titleformat{\section}
+  {\normalfont\normalsize\bfseries}
+  {\thesection}
+  {0.6em}
+  {}
+\titlespacing*{\section}{0pt}{10pt}{4pt}
+
+\titleformat{\subsection}
+  {\normalfont\normalsize\itshape}
+  {\thesubsection}
+  {0.6em}
+  {}
+
+\crefname{chapter}{Chapter}{Chapters}
+\Crefname{chapter}{Chapter}{Chapters}
+\crefname{theorem}{Theorem}{Theorems}
+\Crefname{theorem}{Theorem}{Theorems}
+\crefname{algorithm}{Algorithm}{Algorithms}
+\Crefname{algorithm}{Algorithm}{Algorithms}
+
+\renewcommand{\bibname}{References}
+
+% Code Listings Styling
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  backgroundcolor=\color{gray!7},
+  frame=single,
+  rulecolor=\color{gray!35},
+  breaklines=true,
+  keywordstyle=\color{blue!70!black}\bfseries,
+  commentstyle=\color{green!45!black}\itshape,
+  stringstyle=\color{orange!70!black},
+  showstringspaces=false,
+  xleftmargin=4pt,
+  xrightmargin=4pt
+}
+
+% Header & Footer Configuration
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\textit{Non-Convex Optimization (MA402)}}
+\fancyhead[R]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+\setlength{\emergencystretch}{2em}
+
+% ============================================================================
+% DOCUMENT START
+% ============================================================================
+\begin{document}
+
+% ----------------------------------------------------------------------------
+% PAGE 1: INSTITUTIONAL COVER PAGE (IIIT RAICHUR CONVENTION)
+% ----------------------------------------------------------------------------
+\begin{titlepage}
+\thispagestyle{empty}
+\centering
+
+% Institutional Logo (Vector TikZ reproduction of IIIT Raichur emblem)
+\input{figures/diagrams/iiitr_logo}
+
+\vspace{0.45cm}
+\noindent\rule{\textwidth}{1.5pt}
+\vspace{0.35cm}
+
+{\Large\bfseries Indian Institute of Information Technology Raichur}\\[0.2cm]
+{\normalsize Department of Computer Science and Engineering}\\[0.12cm]
+{\small Transit in GEC Yermarus Campus, Raichur -- 584135, Karnataka, India}
+
+\vspace{0.35cm}
+\noindent\rule{\textwidth}{1.5pt}
+
+\vspace{0.8cm}
+{\large Non-Convex Optimization (MA402)}\\[0.25cm]
+{\small\textsc{Group Academic Project Report}}
+
+\vspace{0.75cm}
+{\LARGE\bfseries Backward-Stable Householder-QR Preconditioned Gauss--Newton Dynamical Systems for Severely Ill-Conditioned Non-Linear Inverse Problems}
+
+\vspace{0.6cm}
+\noindent\color{gray!60}\rule{0.9\textwidth}{0.6pt}\color{black}
+\vspace{0.7cm}
+
+{\normalsize\bfseries Submitted in partial fulfillment of the requirements of the course}\\
+{\normalsize Non-Convex Optimization (MA402)}
+
+\vspace{0.75cm}
+{\normalsize\bfseries Submitted by}\\[0.35cm]
+\begin{tabular}{rl}
+\textbf{Himanshu Yadav} & \texttt{CS23B1026} \\[0.15cm]
+\textbf{Abhay Tiwari}   & \texttt{AD23B1001} \\[0.15cm]
+\textbf{Hemant Parte}   & \texttt{AD23B1022} \\[0.25cm]
+\textbf{Programme:}     & Bachelor of Technology (B.Tech), Semester XII
+\end{tabular}
+
+\vspace{0.8cm}
+{\normalsize\bfseries Submitted to / Under the Guidance of}\\[0.35cm]
+\begin{tabular}{rl}
+\textbf{Course Instructor:} & Dr.\ Arnav Ghosh \\[0.12cm]
+\textbf{Designation:}       & Assistant Professor \\[0.12cm]
+\textbf{Department:}        & Department of Mathematics and Computing \\[0.12cm]
+\textbf{Institute:}         & Indian Institute of Information Technology Raichur
+\end{tabular}
+
+\vfill
+
+\noindent\rule{\textwidth}{1.5pt}
+\vspace{0.28cm}
+{\small \textbf{Submission Date:} December 1, 2026 \hspace{1.8cm} \textbf{Academic Year:} 2026--27}
+
+\end{titlepage}
+
+% ----------------------------------------------------------------------------
+% PAGE 2 ONWARDS (FRONTMATTER): CLICKABLE TOC, LOF, LOT, ABBREVIATIONS
+% ----------------------------------------------------------------------------
+\pagenumbering{roman}
+\pagestyle{plain}
+
+\begin{center}
+{\Large\bfseries Table of Contents}
+\end{center}
+\vspace{0.2cm}
+\renewcommand{\contentsname}{}
+\vspace{-1.0cm}
+\tableofcontents
+
+\clearpage
+\listoffigures
+\vspace{0.6cm}
+\listoftables
+
+\clearpage
+\phantomsection
+\section*{List of Abbreviations}
+\addcontentsline{toc}{chapter}{List of Abbreviations}
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabular}{lp{11.2cm}}
+\toprule
+\textbf{Abbreviation} & \textbf{Full Form} \\
+\midrule
+ADAM & Adaptive Moment Estimation \\
+API & Application Programming Interface \\
+BVP & Boundary Value Problem \\
+CI/CD & Continuous Integration / Continuous Deployment \\
+EIT & Electrical Impedance Tomography \\
+ELS & Exact Line Search \\
+FONC & First-Order Necessary Condition \\
+GIAN & Global Initiative of Academic Networks \\
+GNN & Gradient Neural Network \\
+HQR-GNF & Householder-QR Preconditioned Gauss--Newton Flow \\
+IEEE & Institute of Electrical and Electronics Engineers \\
+KKT & Karush--Kuhn--Tucker \\
+LM & Levenberg--Marquardt \\
+ODE & Ordinary Differential Equation \\
+PDE & Partial Differential Equation \\
+QR & Orthogonal-Triangular Matrix Factorization ($A = QR$) \\
+QRCP & QR Factorization with Column Pivoting \\
+RBF & Radial Basis Function \\
+RK45 & Runge--Kutta 4(5) Dormand--Prince Adaptive Integrator \\
+RNN & Recurrent Neural Network \\
+SONC / SOSC & Second-Order Necessary / Sufficient Condition \\
+SPD & Symmetric Positive Definite \\
+SVD & Singular Value Decomposition \\
+ZNN & Zeroing Neural Network \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\phantomsection
+\section*{Nomenclature and Mathematical Symbols}
+\addcontentsline{toc}{chapter}{Nomenclature and Mathematical Symbols}
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabular}{lp{11.2cm}}
+\toprule
+\textbf{Symbol} & \textbf{Mathematical Meaning} \\
+\midrule
+$x \in \mathbb{R}^n$ & Decision / parameter vector of dimension $n$ \\
+$F: \mathbb{R}^n \to \mathbb{R}^m$ & Non-linear forward operator with $m \ge n$ observations \\
+$y^\delta \in \mathbb{R}^m$ & Noise-perturbed observation vector \\
+$r(x) = F(x) - y^\delta$ & Residual vector at state $x$ \\
+$J(x) = \nabla F(x) \in \mathbb{R}^{m \times n}$ & Fr\'echet Jacobian matrix of $F$ \\
+$\nabla f(x), \, \nabla^2 f(x)$ & Gradient vector and Hessian matrix of objective $f(x) = \frac{1}{2}\|r(x)\|_2^2$ \\
+$\kappa(A) = \sigma_{\max}(A)/\sigma_{\min}(A)$ & Spectral condition number of matrix $A$ \\
+$H_j = I - \gamma_j u_j u_j^\top$ & Elementary Householder reflector with scalar $\gamma_j = 2/(u_j^\top u_j)$ \\
+$Q_{k,1}, \, \hat{R}_k$ & Thin orthogonal factor ($\mathbb{R}^{m\times n}$) and upper triangular factor ($\mathbb{R}^{n\times n}$) \\
+$\epsilon_{\mathrm{mach}}$ & IEEE-754 double-precision machine epsilon ($\approx 1.11 \times 10^{-16}$) \\
+$\alpha_k, \, c_1, \, \tau$ & Armijo step length, sufficient decrease constant, and backtracking contraction ratio \\
+$\mathcal{V}(x)$ & Lyapunov energy function $\frac{1}{2}\|r(x)\|_2^2$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ----------------------------------------------------------------------------
+% MAIN TECHNICAL REPORT (ARABIC PAGE NUMBERS)
+% ----------------------------------------------------------------------------
+\clearpage
+\pagenumbering{arabic}
+\pagestyle{fancy}
+
+\begin{center}
+{\Large\bfseries Backward-Stable Householder-QR Preconditioned Gauss--Newton Dynamical Systems for Severely Ill-Conditioned Non-Linear Inverse Problems}\\[0.35cm]
+{\normalsize Himanshu Yadav (\texttt{CS23B1026}), Abhay Tiwari (\texttt{AD23B1001}), Hemant Parte (\texttt{AD23B1022})}\\
+{\small\textit{Department of Computer Science and Engineering, Indian Institute of Information Technology Raichur}}\\
+{\small\textit{Course Instructor: Dr.\ Arnav Ghosh, Assistant Professor, Department of Mathematics and Computing, IIIT Raichur}}
+\end{center}
+
+\vspace{0.25cm}
+\noindent\textbf{\textit{Abstract---}}Non-linear least squares optimization problems arising in parameter estimation and physical inversion frequently exhibit severe Jacobian ill-conditioning ($\kappa(J) \ge 10^6$). Classical Gauss--Newton and Levenberg--Marquardt formulations solve linearized subproblems via normal equations $(J^\top J)p = -J^\top r$, which squares the condition number to $\kappa(J^\top J) = \kappa(J)^2$ and rapidly exhausts IEEE-754 double-precision floating-point accuracy once $\kappa(J) \ge 10^8$. Conversely, memoryless first-order optimizers enforce orthogonal steps that zig-zag across steep valleys at rates bounded by the Kantorovich inequality. Synthesizing non-convex optimization theory (MA402) with orthogonal matrix factorizations and recurrent neural dynamics from the IIT Indore GIAN course, this report presents \textbf{HQR-GNF}, a backward-stable optimization framework operating in both discrete Armijo-backtracked and continuous-time neural ODE modes. HQR-GNF factorizes $J = Q_1 \hat{R}$ via Blue-scaled Householder reflections, preserves $\kappa(\hat{R}) = \kappa(J)$, projects residuals matrix-free in $4mn$ flops without instantiating $Q \in \mathbb{R}^{m\times m}$, and guarantees monotonic Lyapunov energy dissipation $\dot{\mathcal{V}} = -\|Q_1^\top r\|_2^2 \le 0$. Across a 49-run synthetic conditioning sweep ($\kappa \in [10^2, 10^{14}]$), two physical inverse problems (1D Non-Linear Elliptic BVP and 2D Electrical Impedance Tomography), and three controlled ablations, HQR-GNF converges reliably in 3--11 iterations, preserves 9+ digits of accuracy at $\kappa = 10^8$ where undamped normal equations incur $10.1\%$ relative error, and achieves a $6,934.8\times$ projection speedup over explicit $Q$ construction at $m = 2000$. The complete platform is verified by 21 passing Pytest cases, packaged with Docker and GitHub Actions CI, and exposed via FastAPI and an interactive web workbench.
+
+\vspace{0.2cm}
+\noindent\textbf{\textit{Keywords:}} Non-Convex Optimization; Householder QR Factorization; Gauss--Newton Method; Condition Number Squaring; Backward Stability; Continuous Neural ODE; Inverse Problems; Armijo Backtracking.
+
+\vspace{0.25cm}
+\noindent\rule{\textwidth}{0.5pt}
+
+% Chapters 1 to 8
+\input{chapters/01_introduction}
+\clearpage
+\input{chapters/02_literature_review}
+\clearpage
+\input{chapters/03_mathematical_foundations}
+\clearpage
+\input{chapters/04_methodology}
+\clearpage
+\input{chapters/05_implementation}
+\clearpage
+\input{chapters/06_results}
+\clearpage
+\input{chapters/07_discussion}
+\input{chapters/08_conclusion}
+
+% References
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{References}
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

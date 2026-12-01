@@ -1,0 +1,33 @@
+\begin{table}[H]
+\centering
+\caption{Comparative Synthesis of Foundational and Contemporary Literature}
+\label{tab:literature}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.0cm} >{\raggedright\arraybackslash}p{2.3cm} >{\raggedright\arraybackslash}p{1.9cm} >{\raggedright\arraybackslash}p{2.1cm} >{\raggedright\arraybackslash}p{2.1cm} >{\raggedright\arraybackslash}p{2.2cm} >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Author(s) \& Year} & \textbf{Research Title} & \textbf{Methodology} & \textbf{Mathematical Approach} & \textbf{Experimental Setup} & \textbf{Major Findings} & \textbf{Limitations} \\
+\midrule
+Householder (1958) \cite{householder1958unitary} & Unitary Triangularization of a Nonsymmetric Matrix & Orthogonal matrix reflections & Rank-1 elementary Hermitian/orthogonal updates $I - 2uu^\top$ & Algebraic matrix reduction analysis & Constructs upper-triangular factor without condition squaring & Static linear algebra; not coupled to non-linear ODE flows \\
+\addlinespace
+Marquardt (1963) \cite{marquardt1963algorithm} & An Algorithm for Least-Squares Estimation of Nonlinear Parameters & Damped Gauss--Newton trust interpolation & Normal equations $(J^\top J + \lambda I)p = -J^\top r$ & Non-linear regression curves & Smoothly interpolates between gradient descent and Gauss--Newton & Forms $J^\top J$, squaring $\kappa(J)$ to $\kappa(J)^2$ in undamped limits \\
+\addlinespace
+Polyak (1964) \cite{polyak1964some} & Some Methods of Speeding Up Convergence of Iteration Methods & Inertial two-step acceleration & Heavy-ball momentum $\beta(x_k - x_{k-1})$ & Strictly convex and smooth problems & Accelerates convergence rate from $\mathcal{O}(1/k)$ to $\mathcal{O}(1/k^2)$ & Sensitive to step/momentum tuning; lacks curvature scaling \\
+\addlinespace
+Armijo (1966) \cite{armijo1966minimization} & Minimization of Functions Having Lipschitz Continuous Partials & Inexact backtracking line search & Sufficient decrease $f(x+\alpha p) \le f(x) + c_1 \alpha \langle g, p\rangle$ & Smooth unconstrained functions & Guarantees monotonic descent without exact 1D minimization & Pure first-order steps still suffer valley zig-zagging \\
+\addlinespace
+Blue (1978) \cite{blue1978portable} & Portable Fortran Program for Euclidean Norm & Dynamic-range norm scaling & $\beta = \max_i |x_i|$, $\|x\|_2 = \beta \|x/\beta\|_2$ & Floating-point extreme exponents & Eliminates premature underflow/overflow in norm evaluations & Scalar primitive only; requires integration in QR kernels \\
+\addlinespace
+Mor{\'e} (1978) \cite{more1978levenberg} & The Levenberg-Marquardt Algorithm: Implementation and Theory & Pivoted QR trust-region solver & Column-pivoted QR subproblem with Hebden damping & MINPACK non-linear least squares suite & Global convergence without explicit $J^\top J$ inversion & Discrete-step trust region; no continuous ZNN/ODE formulation \\
+\addlinespace
+Zhang \& Ge (2005) \cite{zhang2005design} & General RNN Model for Time-Varying Matrix Inversion & Continuous-time Zeroing Neural Network & Error-driven ODE $\dot{E}(t) = -\gamma \Phi(E(t))$ & Time-varying linear matrix inversion & Exponentially drives matrix tracking error to zero & Designed for time-varying linear matrices, not general non-convex inverse PDEs \\
+\addlinespace
+Kingma \& Ba (2015) \cite{kingma2015adam} & Adam: A Method for Stochastic Optimization & First-order adaptive moments & Exponential moving averages of $g_k$ and $g_k^2$ & Deep learning & Sparse/noisy gradient resilience & No second-order curvature coupling; slow on stiff physical PDEs \\
+\addlinespace
+Katsikis et al.\ (2022) \cite{katsikis2022solving} & Solving Complex-Valued Time-Varying LMEs via QR & ZNN combined with QR factorization & Kronecker vectorization and dynamic QR factors & Robotic motion tracking and AoA localization & Handles square and rectangular time-varying linear systems & Restricted to linear matrix equations $A(t)X(t)B(t)=C(t)$ \\
+\addlinespace
+Stanimirovi{\'c} et al.\ (2022) \cite{stanimirovic2022recurrent} & Recurrent Neural Network Models Based on Optimization Methods & Optimization-induced RNN dynamics & Translating gradient/conjugate flows into continuous ODEs & Convex and linear matrix equations & Unifies iterative numerical solvers with continuous RNNs & Lacks matrix-free Householder QR preconditioning for severely ill-conditioned non-linear inversion \\
+\bottomrule
+\end{tabularx}
+\end{table}

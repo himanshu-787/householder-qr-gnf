@@ -1,0 +1,54 @@
+\chapter{Introduction}
+\label{ch:introduction}
+
+\section{Background and Motivation}
+Non-convex optimization underpins parameter estimation, inverse modeling, and scientific computing across engineering and applied mathematics~\cite{nocedal2006numerical}. In many physical and data-driven problems, one seeks an unknown parameter vector $x \in \mathbb{R}^n$ that reconciles a parameterized non-linear forward model $F: \mathbb{R}^n \to \mathbb{R}^m$ ($m \ge n$) with noisy observations $y^\delta \in \mathbb{R}^m$ through the unconstrained non-linear least squares problem:
+\begin{equation}
+\min_{x \in \mathbb{R}^n} \; f(x) = \frac{1}{2} \|F(x) - y^\delta\|_2^2,
+\label{eq:nls_intro}
+\end{equation}
+where $r(x) = F(x) - y^\delta \in \mathbb{R}^m$ denotes the residual vector. Although the squared $\ell_2$-norm appears quadratic in $r(x)$, non-linearity in $F(x)$ renders $f(x)$ generally \emph{non-convex}, introducing saddle points, narrow curved valleys, multiple local minimizers, and non-uniform curvature~\cite{nocedal2006numerical,jin2017escape}.
+
+This project originates directly from the intersection of two academic foundations: (i) university coursework in \emph{Non-Convex Optimization (MA402)}, which establishes first-order necessary conditions (FONC), steepest descent convergence via the Kantorovich inequality, Armijo backtracking, and normal-equation least squares; and (ii) the advanced \emph{GIAN Course on Solving Linear Systems and Computing Generalized Inverses Using Recurrent Neural Networks} conducted at IIT Indore, which introduces normwise backward-stable Householder reflections, Blue's norm scaling, matrix-free orthogonal projections, and continuous-time Zeroing/Gradient Neural Network (ZNN/GNN) dynamical systems~\cite{katsikis2022solving,stanimirovic2022recurrent}.
+
+\section{Problem Domain}
+The target problem domain spans \emph{severely ill-conditioned non-linear inverse problems}, where the Fr\'echet Jacobian $J(x) = \nabla F(x) \in \mathbb{R}^{m \times n}$ exhibits rapidly decaying singular values $\sigma_1(x) \ge \sigma_2(x) \ge \dots \ge \sigma_n(x) > 0$, producing large condition numbers $\kappa(J(x)) = \sigma_1(x) / \sigma_n(x) \ge 10^6$. Representative problems in this domain include parameter identification in non-linear elliptic partial differential equations (PDEs) and boundary-potential reconstruction in Electrical Impedance Tomography (EIT).
+
+\section{Research Problem and Problem Statement}
+Classical second-order Gauss--Newton and Levenberg--Marquardt methods linearize $F(x_k + p) \approx F(x_k) + J_k p$ and solve the resulting linear least squares subproblem via the \emph{normal equations}~\cite{marquardt1963algorithm,nocedal2006numerical}:
+\begin{equation}
+(J_k^\top J_k) p_k = -J_k^\top r_k,
+\label{eq:normal_eq_intro}
+\end{equation}
+where $J_k = J(x_k)$ and $r_k = r(x_k)$. As established in linear algebra and numerical analysis~\cite{trefethen1997numerical,higham2002accuracy}, forming $J_k^\top J_k$ squares the condition number:
+\begin{equation}
+\kappa(J_k^\top J_k) = \bigl(\kappa(J_k)\bigr)^2.
+\label{eq:kappa_square_intro}
+\end{equation}
+In IEEE-754 double-precision arithmetic (machine epsilon $\epsilon_{\mathrm{mach}} \approx 1.11 \times 10^{-16}$), once $\kappa(J_k) \ge 10^8$, the normal-equation matrix reaches $\kappa(J_k^\top J_k) \ge 10^{16}$, exhausting floating-point precision and causing severe loss of accuracy or numerical singularity. Meanwhile, memoryless first-order methods such as steepest descent enforce consecutive orthogonality $\langle \nabla f(x_{k+1}), \nabla f(x_k) \rangle = 0$ under exact line search, leading to perpendicular zig-zagging and asymptotic stalling governed by the Kantorovich bound~\cite{nocedal2006numerical}.
+
+\textbf{Formal Problem Statement:} Given a continuously differentiable non-linear forward operator $F: \mathbb{R}^n \to \mathbb{R}^m$ ($m \ge n$) with potentially ill-conditioned Jacobian ($\kappa(J) \in [10^2, 10^{14}]$) and noisy measurements $y^\delta$, design, mathematically analyze, and implement a backward-stable discrete and continuous-time optimization framework that computes an $\epsilon$-stationary solution $\|\nabla f(x^*)\|_2 \le \epsilon$ without squaring $\kappa(J)$, without explicitly constructing the $m \times m$ orthogonal matrix $Q$, and with verifiable monotonic energy dissipation.
+
+\section{Research Objectives}
+The primary objectives of this project are:
+\begin{enumerate}
+  \item Formulate the \emph{Householder-QR Preconditioned Gauss--Newton Flow} (HQR-GNF) in both discrete Armijo-backtracked form and continuous-time neural ODE form (\texttt{ContinuousQRNeuralFlow}).
+  \item Preserve Jacobian conditioning ($\kappa(\hat{R}_k) = \kappa(J_k)$) via in-place Householder reflections~\cite{householder1958unitary} protected against floating-point underflow/overflow by Blue's scaling~\cite{blue1978portable}.
+  \item Eliminate $\mathcal{O}(m^2)$ orthogonal storage via matrix-free dyadic residual projection $Q_k^\top r_k$ in $4mn$ floating-point operations~\cite{golub2013matrix}.
+  \item Benchmark HQR-GNF against five baselines---classical Normal-Equation Levenberg--Marquardt, Steepest Descent with Armijo backtracking~\cite{armijo1966minimization}, Polyak Heavy-Ball Momentum~\cite{polyak1964some}, ADAM~\cite{kingma2015adam}, and SciPy's MINPACK wrapper~\cite{more1978levenberg}---across a controllable conditioning sweep ($\kappa \in [10^2, 10^{14}]$) and two physical inverse problems (1D Non-Linear Elliptic BVP and 2D EIT).
+  \item Deliver a tested, containerized, CI/CD-verified research software platform featuring a FastAPI REST backend and an interactive web dashboard.
+\end{enumerate}
+
+\section{Scope, Significance, and Challenges Addressed}
+The project restricts its experimental validation to CPU-reproducible software simulations (synthetic non-linear mappings and discretized 1D/2D boundary value inverse models) rather than physical laboratory hardware. Within this scope, it resolves four key computational challenges:
+\begin{itemize}
+  \item \textbf{Condition Squaring:} Eliminating the quadratic error amplification $\mathcal{O}(\kappa^2 \epsilon_{\mathrm{mach}})$ inherent in $J^\top J$ solvers.
+  \item \textbf{Dynamic-Range Fragility:} Preventing premature underflow/overflow in norm evaluations via Blue's scaling.
+  \item \textbf{Memory Bottlenecks:} Avoiding $\mathcal{O}(m^2)$ storage of dense orthogonal matrices $Q \in \mathbb{R}^{m\times m}$ in tall overdetermined systems ($m \gg n$).
+  \item \textbf{Non-Convex Stalling:} Bridging discrete Newton-type preconditioning with continuous-time Lyapunov-stable neural ODE dynamics.
+\end{itemize}
+
+\section{Proposed Approach and Organization of the Report}
+Our proposed framework decomposes $J_k = Q_{k,1} \hat{R}_k$ using elementary Householder reflectors, projects $r_k$ matrix-free onto the range space of $J_k$, solves $\hat{R}_k p_k = -Q_{k,1}^\top r_k$ via backward substitution (with safeguarding only at extreme $\kappa > 10^{12}$), and enforces sufficient decrease via Armijo backtracking. A parallel continuous-time solver integrates $\dot{x}(t) = -\hat{R}(x)^{-1} Q_1(x)^\top r(x)$ using an adaptive Runge--Kutta 4(5) Dormand--Prince scheme.
+
+The remainder of this report is organized as follows. \Cref{ch:literature} reviews foundational and contemporary literature in numerical linear algebra, non-convex optimization, and recurrent neural dynamics. \Cref{ch:math_foundations} develops the optimization theory, convergence bounds, and backward stability theorems underlying our work. \Cref{ch:methodology} details the problem formulation, system architecture, and HQR-GNF algorithms. \Cref{ch:implementation} documents the software stack, benchmarks, and experimental setup. \Cref{ch:results} presents observed empirical results, conditioning sweeps, physical inversions, and ablation studies. \Cref{ch:discussion} interprets the mathematical findings and limitations, and \Cref{ch:conclusion} concludes with future research directions.

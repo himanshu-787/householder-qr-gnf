@@ -1,0 +1,31 @@
+% Vector reproduction of the hexagonal lattice institutional emblem of IIIT Raichur
+\begin{tikzpicture}[scale=0.38]
+  \definecolor{iiitrnavy}{RGB}{27,48,112}
+  % Helper macro for pointy-top regular hexagon centered at (x, y)
+  \newcommand{\hexsolid}[2]{
+    \fill[iiitrnavy] ({#1},{#2+1}) -- ({#1+0.866},{#2+0.5}) -- ({#1+0.866},{#2-0.5}) -- ({#1},{#2-1}) -- ({#1-0.866},{#2-0.5}) -- ({#1-0.866},{#2+0.5}) -- cycle;
+  }
+  \newcommand{\hexring}[2]{
+    \draw[iiitrnavy, line width=1.6pt] ({#1},{#2+1}) -- ({#1+0.866},{#2+0.5}) -- ({#1+0.866},{#2-0.5}) -- ({#1},{#2-1}) -- ({#1-0.866},{#2-0.5}) -- ({#1-0.866},{#2+0.5}) -- cycle;
+  }
+  % Central column of 3 ringed hexagons
+  \hexring{0}{2.05}
+  \hexring{0}{0}
+  \hexring{0}{-2.05}
+  % Left & right upper/lower ringed hexagons
+  \hexring{-1.82}{1.02}
+  \hexring{-1.82}{-1.02}
+  \hexring{1.82}{1.02}
+  \hexring{1.82}{-1.02}
+  % Far left & far right solid navy hexagons
+  \hexsolid{-3.64}{0}
+  \hexsolid{3.64}{0}
+  % Central small navy nodes inside center column
+  \fill[iiitrnavy] (0, 2.05) circle (0.28);
+  \fill[iiitrnavy] (0, 0) circle (0.34);
+  \fill[iiitrnavy] (0, -2.05) circle (0.28);
+  % Connecting lines across center lattice
+  \draw[iiitrnavy, line width=1.1pt] (-1.82, 1.02) -- (0, 0) -- (1.82, 1.02);
+  \draw[iiitrnavy, line width=1.1pt] (-1.82, -1.02) -- (0, 0) -- (1.82, -1.02);
+  \draw[iiitrnavy, line width=1.1pt] (0, 2.05) -- (0, -2.05);
+\end{tikzpicture}

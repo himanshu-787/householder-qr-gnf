@@ -1,0 +1,28 @@
+\begin{table}[H]
+\centering
+\caption{Comparative Performance on Physical Non-Linear Inverse Problems (1D Elliptic BVP and 2D EIT)}
+\label{tab:physical}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lllrrrrr}
+\toprule
+\textbf{Benchmark} & \textbf{Algorithm} & \textbf{Status} & \textbf{Iters} & \textbf{$\|r\|_2$} & \textbf{$\|\nabla f\|_2$} & \textbf{Max $\kappa$} & \textbf{Time (s)} \\
+\midrule
+\rowcolor{blue!6} 1D Elliptic BVP & HQR-GNF (Proposed) & \textbf{Conv.} & 4 & 4.87e-04 & 5.81e-09 & 8.78e+04 & 0.0707 \\
+1D Elliptic BVP & Continuous-ODE-Flow & \textbf{Conv.} & 1889 & 4.87e-04 & 2.59e-08 & 8.67e+04 & 166.0246 \\
+1D Elliptic BVP & LM-NormalEquations & \textbf{Conv.} & 5 & 4.99e-04 & 1.81e-07 & 7.36e+09 & 0.0645 \\
+1D Elliptic BVP & SteepestDescent-Armijo & Stalled & 60 & 3.54e-02 & 2.50e-03 & N/A & 0.7434 \\
+1D Elliptic BVP & Polyak-Momentum & Stalled & 60 & 2.43e-01 & 7.77e-02 & N/A & 0.6829 \\
+1D Elliptic BVP & ADAM & Stalled & 60 & 3.64e-02 & 3.19e-03 & N/A & 0.7013 \\
+1D Elliptic BVP & SciPy-LM & \textbf{Conv.} & 56 & 4.87e-04 & 8.19e-13 & N/A & 0.0844 \\
+\midrule
+\rowcolor{blue!6} 2D EIT (16-Ch) & HQR-GNF (Proposed) & \textbf{Conv.} & 3 & 2.87e-04 & 7.32e-08 & 1.28e+04 & 0.0022 \\
+2D EIT (16-Ch) & Continuous-ODE-Flow & \textbf{Conv.} & 57 & 2.87e-04 & 2.55e-05 & 1.30e+04 & 0.2081 \\
+2D EIT (16-Ch) & LM-NormalEquations & \textbf{Conv.} & 3 & 3.56e-04 & 9.41e-07 & 1.63e+08 & 0.0004 \\
+2D EIT (16-Ch) & SteepestDescent-Armijo & Stalled & 60 & 2.89e-01 & 2.54e+00 & N/A & 0.0084 \\
+2D EIT (16-Ch) & Polyak-Momentum & Stalled & 60 & 9.10e-02 & 6.48e-01 & N/A & 0.0028 \\
+2D EIT (16-Ch) & ADAM & Stalled & 60 & 3.22e+00 & 7.81e+00 & N/A & 0.0035 \\
+2D EIT (16-Ch) & SciPy-LM & \textbf{Conv.} & 5 & 2.87e-04 & 4.38e-13 & N/A & 0.0006 \\
+\bottomrule
+\end{tabular}
+\end{table}

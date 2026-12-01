@@ -1,0 +1,29 @@
+\chapter{Literature Review}
+\label{ch:literature}
+
+\section{Historical Development}
+The numerical resolution of overdetermined and non-linear least squares problems sits at the confluence of two historical threads: orthogonal matrix factorization and iterative non-convex optimization. Gauss and Legendre introduced least squares estimation at the turn of the nineteenth century via normal equations $A^\top A x = A^\top b$. While algebraically compact, normal equations exhibit acute numerical sensitivity whenever columns of $A$ are nearly collinear.
+
+In 1958, Householder~\cite{householder1958unitary} introduced elementary unitary reflectors $I - 2uu^\top$ to triangularize nonsymmetric matrices without forming normal products, laying the foundation for modern QR factorization. Wilkinson and later Higham~\cite{higham2002accuracy} established rigorous floating-point backward error bounds demonstrating that Householder QR is normwise backward stable, whereas normal equations degrade quadratically with condition number~\cite{trefethen1997numerical,golub2013matrix}. To protect intermediate norm computations against floating-point exponent underflow and overflow, Blue~\cite{blue1978portable} formulated a portable scaling algorithm in 1978 that remains standard in numerical libraries.
+
+Simultaneously, non-linear least squares algorithms evolved from pure Gauss--Newton iterations to trust-region and damped variants. Marquardt~\cite{marquardt1963algorithm} (1963) combined Gauss--Newton curvature with gradient descent damping $(J^\top J + \lambda I) p = -J^\top r$. Mor\'e~\cite{more1978levenberg} (1978) elevated the Levenberg--Marquardt method into production-grade software (MINPACK) by replacing explicit normal equations with column-pivoted QR factorization and Hebden's trust-region update. For general unconstrained smooth problems, Armijo~\cite{armijo1966minimization} (1966) formalized inexact backtracking sufficient decrease conditions, while Polyak~\cite{polyak1964some} (1964) introduced inertial heavy-ball momentum to mitigate oscillatory zig-zagging in steep valleys.
+
+\section{Modern Developments and Recurrent Neural Dynamics}
+In machine learning and large-scale non-convex optimization, adaptive first-order methods such as Adam~\cite{kingma2015adam} (2015) gained dominance due to $\mathcal{O}(n)$ per-step memory and stochastic gradient robustness, while theoretical studies by Jin et al.~\cite{jin2017escape} (2017) characterized how gradient-based methods navigate non-convex saddle points. However, first-order optimizers ignore second-order Hessian curvature and struggle severely on stiff scientific inverse problems.
+
+In parallel, Zhang and Ge~\cite{zhang2005design} (2005) pioneered continuous-time \emph{Zeroing Neural Networks (ZNN)} for online matrix inversion by prescribing exponential decay on a matrix-valued error function $\dot{E}(t) = -\gamma \Phi(E(t))$, distinguishing ZNNs from static Gradient Neural Networks (GNNs)~\cite{jin2017zeroing}. Recent work by Katsikis, Mourtas, Stanimirovi\'c, and Zhang~\cite{katsikis2022solving} (2022) coupled QR decomposition with ZNN dynamics to solve complex-valued time-varying linear matrix equations for robotic motion tracking and localization. Furthermore, Stanimirovi\'c et al.~\cite{stanimirovic2022recurrent} (2022) formalized a unified bridge translating discrete iterative optimization schemes into continuous-time recurrent neural dynamical systems.
+
+\section{Comparative Analysis of Existing Literature}
+\Cref{tab:literature} synthesizes the core contributions, mathematical mechanisms, experimental domains, and limitations across ten foundational and contemporary studies.
+
+\input{tables/literature_table}
+
+\section{Identified Research Gaps and Project Alignment}
+Reviewing the literature in \Cref{tab:literature} exposes three specific research gaps that motivate HQR-GNF:
+\begin{enumerate}
+  \item \textbf{Gap between Linear ZNN/QR Models and Non-Linear Inverse PDEs:} Existing QR-ZNN couplings~\cite{katsikis2022solving,stanimirovic2022recurrent} target time-varying linear matrix equations $A(t)X(t)B(t)=C(t)$. Their extension to non-linear inverse problems governed by differential operators (e.g., elliptic boundary value problems and electrical impedance tomography) remains underexplored.
+  \item \textbf{Under-Utilization of Matrix-Free Reflector Algebra in Educational Optimization Pipelines:} Standard pedagogical optimization implementations either rely on first-order methods (which stall under ill-conditioning) or naive normal equations (which square $\kappa$), rarely integrating Blue-scaled matrix-free Householder projections directly with Armijo backtracking and continuous ODE monitoring.
+  \item \textbf{Empirical Isolation of Condition-Squaring vs.\ Damping:} Practical comparisons frequently conflate the conditioning benefits of QR factorization with the stabilizing effect of Levenberg--Marquardt ridge damping. Controlled ablations isolating undamped condition-squaring breakdown, matrix-free projection scaling, and physical inverse performance are needed.
+\end{enumerate}
+
+HQR-GNF directly addresses these gaps by pairing a Blue-scaled, matrix-free Householder QR kernel with both a discrete Armijo-certified Gauss--Newton solver and a continuous-time Lyapunov-stable neural ODE flow, validated through reproducible conditioning sweeps and ablations.

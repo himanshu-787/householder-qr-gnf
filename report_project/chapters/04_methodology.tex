@@ -1,0 +1,87 @@
+\chapter{Problem Formulation and Proposed Methodology}
+\label{ch:methodology}
+
+\section{Mathematical Problem Formulation}
+Given a forward operator $F: \mathbb{R}^n \to \mathbb{R}^m$ ($m \ge n$) and noisy measurement vector $y^\delta \in \mathbb{R}^m$, our objective is to determine a parameter vector $x^* \in \mathbb{R}^n$ minimizing the non-convex residual energy:
+\begin{equation}
+\begin{aligned}
+\min_{x \in \mathbb{R}^n} \quad & f(x) = \frac{1}{2} \|F(x) - y^\delta\|_2^2 \\
+\text{subject to} \quad & x \in \mathbb{R}^n \;\; (\text{unconstrained; soft positivity enforced in PDE diffusion models}).
+\end{aligned}
+\label{eq:problem_formulation}
+\end{equation}
+Decision variables are $x \in \mathbb{R}^n$ (synthetic coefficients, Gaussian RBF weights for the 1D diffusion field $a(s)$, or conductivity anomaly parameters in 2D EIT). No explicit equality constraints are imposed on $x$; in the 1D Elliptic BVP benchmark, physical positivity of diffusion $a(s) > 0$ is maintained inside the forward solver via $a(s) = 0.5 + \max(\Phi(s) x, 0.05)$.
+
+\section{System Architecture}
+To ensure clean separation between numerical linear algebra, optimization algorithms, physical simulations, and interactive inspection, the system is organized into six modular layers (\Cref{fig:architecture}):
+\begin{enumerate}
+  \item \textbf{Presentation Layer (\texttt{ui/index.html}):} Responsive browser workbench powered by Tailwind CSS, Plotly.js interactive convergence plots, and KaTeX equation rendering.
+  \item \textbf{API Layer (\texttt{api/main.py}, \texttt{schemas.py}):} FastAPI REST endpoints (\texttt{/health}, \texttt{/api/algorithms}, \texttt{/api/benchmarks}, \texttt{/api/experiments/run}, \texttt{/api/results/sweep}) with Pydantic validation.
+  \item \textbf{Core Mathematical Engine (\texttt{hqr\_gnf/}):} Matrix-free Householder QR kernel (\texttt{householder.py}), Armijo line search (\texttt{line\_search.py}), discrete solver (\texttt{optimizer.py}), and continuous neural ODE integrator (\texttt{dynamical\_system.py}).
+  \item \textbf{Baseline Suite (\texttt{hqr\_gnf/baselines.py}):} Five baseline solvers for controlled empirical comparison.
+  \item \textbf{Benchmark Suite (\texttt{benchmarks/}):} Controllable ill-conditioned synthetic system, 1D non-linear elliptic BVP, and 2D 16-electrode EIT model.
+  \item \textbf{Automation, Persistence \& QA (\texttt{experiments/}, \texttt{tests/}):} CLI runners, CSV/JSON logging, vector plotting, 21 Pytest cases, GitHub Actions CI, and Docker orchestration.
+\end{enumerate}
+
+\input{figures/architecture/system_architecture}
+
+\section{Proposed Methodology: HQR-GNF Algorithm}
+The proposed discrete-step optimization workflow is depicted in \Cref{fig:hqrg_flowchart} and formalized in \Cref{alg:hqr_gnf}. At each outer iteration $k$:
+\begin{enumerate}
+  \item \textbf{In-Place Householder Decomposition:} For columns $j = 1, \dots, n$, extract $v = R[j:m, j]$, compute $\|v\|_2$ via Blue's scaling, construct $u_j$ and $\gamma_j$, and update trailing submatrix $R[j:m, j:n] \leftarrow R[j:m, j:n] - \gamma_j u_j (u_j^\top R[j:m, j:n])$ without instantiating $Q_k$.
+  \item \textbf{Matrix-Free Residual Projection:} Apply $Q_k^\top r_k = H_n \cdots H_1 r_k$ directly via $c[j:m] \leftarrow c[j:m] - \gamma_j u_j (u_j^\top c[j:m])$ in $4mn$ flops (storing $\mathcal{O}(mn)$ reflector vectors instead of $\mathcal{O}(m^2)$ dense matrices).
+  \item \textbf{Safeguarded Triangular Solve:} Solve $\hat{R}_k p_k = -\hat{c}_k$ via back substitution in $n^2$ flops. When $\kappa(\hat{R}_k) > 10^{12}$ or explicit damping $\delta > 0$ is configured, a minimal diagonal ridge $\delta_k$ safeguards near-zero pivots.
+  \item \textbf{Armijo Backtracking:} Starting at $\alpha_k = 1.0$, contract $\alpha_k \leftarrow \tau \alpha_k$ ($\tau = 0.5$) until \eqref{eq:armijo} holds ($c_1 = 10^{-4}$). If $\langle g_k, p_k \rangle > 0$ due to non-convex roundoff, fallback to $-g_k$ preserves descent.
+\end{enumerate}
+
+\input{figures/methodology/hqrg_flowchart}
+
+\begin{algorithm}[H]
+\caption{Backward-Stable Householder-QR Preconditioned Gauss--Newton Flow (HQR-GNF)}
+\label{alg:hqr_gnf}
+\begin{algorithmic}[1]
+\Require Forward operator $F(x)$, Jacobian $J(x)$ (or finite differences), observation $y^\delta$, initial guess $x_0$, tolerances $\epsilon_{\mathrm{grad}}, \epsilon_{\mathrm{rel}}$, Armijo parameters $c_1, \tau \in (0,1)$, damping $\delta \ge 0$, max iterations $K_{\max}$.
+\Ensure Stationary iterate $x^*$, diagnostic histories.
+\State Initialize $x \leftarrow x_0$, evaluate $r \leftarrow F(x) - y^\delta$, $f \leftarrow \frac{1}{2}\|r\|_2^2$, $J \leftarrow J(x)$, $g \leftarrow J^\top r$.
+\For{$k = 1, 2, \dots, K_{\max}$}
+    \If{$\|g\|_2 \le \epsilon_{\mathrm{grad}}$}
+        \State \Return $x$ \Comment{Converged to FONC stationarity}
+    \EndIf
+    \State Factorize $J \to (\hat{R}, \{u_j\}_{j=1}^n, \{\gamma_j\}_{j=1}^n)$ using Blue-scaled Householder reflections.
+    \State Compute $\kappa_k \leftarrow \sigma_{\max}(\hat{R}) / \sigma_{\min}(\hat{R})$ for diagnostics.
+    \State Initialize $c \leftarrow r$; \textbf{for} $j = 1 \dots n$ \textbf{do} $c[j:m] \leftarrow c[j:m] - \gamma_j u_j (u_j^\top c[j:m])$.
+    \State Extract $\hat{c} \leftarrow c[1:n]$; solve $(\hat{R} + \delta_k I) p = -\hat{c}$ via back substitution ($\delta_k = \max(\delta, 10^{-12}\mathbb{I}[\kappa_k > 10^{12}])$).
+    \State Find $\alpha_k$ via Armijo backtracking along $p$ satisfying $f(x + \alpha_k p) \le f(x) + c_1 \alpha_k \langle g, p \rangle$.
+    \State Update $x \leftarrow x + \alpha_k p$, $r \leftarrow F(x) - y^\delta$, $f_{\mathrm{new}} \leftarrow \frac{1}{2}\|r\|_2^2$.
+    \If{$|f - f_{\mathrm{new}}| / \max(f, 1) \le \epsilon_{\mathrm{rel}}$ \textbf{and} $\|J^\top r\|_2 \le 10^{-3}$}
+        \State \Return $x$ \Comment{Converged by relative cost reduction}
+    \EndIf
+    \State $f \leftarrow f_{\mathrm{new}}$, $J \leftarrow J(x)$, $g \leftarrow J^\top r$.
+\EndFor
+\State \Return $x$
+\end{algorithmic}
+\end{algorithm}
+
+\section{Continuous-Time Neural Dynamical Solver}
+In parallel with \Cref{alg:hqr_gnf}, \texttt{ContinuousQRNeuralFlow} directly integrates the differential equation \eqref{eq:continuous_flow} over $t \in [0, T_{\mathrm{span}}]$ ($T_{\mathrm{span}} = 15.0\text{ s}$) using SciPy's adaptive Dormand--Prince Runge--Kutta 4(5) solver (\texttt{RK45}, $\text{rtol} = 10^{-6}$, $\text{atol} = 10^{-8}$). At each time evaluation, the right-hand side executes the identical Blue-scaled Householder QR factorization and $4mn$ residual projection, returning an ODE-integrated trajectory satisfying \Cref{thm:lyapunov}.
+
+\section{Computational Complexity Analysis}
+For a tall Jacobian $J \in \mathbb{R}^{m \times n}$ ($m \ge n$), \Cref{tab:complexity} compares arithmetic flop counts and auxiliary storage across solvers. While Householder QR uses roughly twice the arithmetic operations of forming $J^\top J$ when $m \gg n$, it completely avoids $\mathcal{O}(m^2)$ storage of $Q$ and reduces relative floating-point error from $\mathcal{O}(\kappa^2 \epsilon_{\mathrm{mach}})$ to $\mathcal{O}(\kappa \epsilon_{\mathrm{mach}})$.
+
+\begin{table}[H]
+\centering
+\caption{Per-Iteration Arithmetic Complexity, Memory Footprint, and Precision Bounds ($m \ge n$)}
+\label{tab:complexity}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.8cm} >{\raggedright\arraybackslash}p{3.9cm} l >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Method} & \textbf{Flops per Step} & \textbf{Aux.\ Mem.} & \textbf{Floating-Point Error Scaling} \\
+\midrule
+First-Order (SD / Polyak / ADAM) & $\mathcal{O}(mn)$ & $\mathcal{O}(n)$ & Linear zig-zagging: $((\kappa^2-1)/(\kappa^2+1))^2$ \\
+LM-NormalEquations ($J^\top J$) & $mn^2 + \frac{1}{3}n^3$ & $\mathcal{O}(n^2)$ & Squared condition: $\mathcal{O}(\kappa(J)^2 \epsilon_{\mathrm{mach}})$ \\
+Explicit $Q$ Formation QR & $2mn^2 + 2m^2 n$ & $\mathcal{O}(m^2)$ & Linear condition: $\mathcal{O}(\kappa(J) \epsilon_{\mathrm{mach}})$ \\
+\textbf{HQR-GNF (Matrix-Free)} & $2mn^2 - \frac{2}{3}n^3 + 4mn + n^2$ & $\mathcal{O}(mn)$ & \textbf{Linear condition:} $\mathcal{O}(\kappa(J) \epsilon_{\mathrm{mach}})$ \\
+\bottomrule
+\end{tabularx}
+\end{table}

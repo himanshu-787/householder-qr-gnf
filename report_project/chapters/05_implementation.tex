@@ -1,0 +1,73 @@
+\chapter{Implementation and Experimental Setup}
+\label{ch:implementation}
+
+\section{Software and Hardware Environment}
+All mathematical algorithms, physical forward models, API services, and experimental pipelines were developed and verified on Windows~11 (64-bit) using CPU-only scientific Python execution, requiring no specialized GPU or laboratory hardware. The verified runtime dependencies are listed in \Cref{tab:env}.
+
+\begin{table}[H]
+\centering
+\caption{Verified Software Stack and Library Versions}
+\label{tab:env}
+\footnotesize
+\begin{tabular}{lll}
+\toprule
+\textbf{Component} & \textbf{Library / Tool} & \textbf{Verified Version / Purpose} \\
+\midrule
+Core Runtime & Python & 3.11.9 (64-bit) \\
+Linear Algebra & NumPy & 1.26.4 (array kernels, double precision IEEE-754) \\
+Scientific Solvers & SciPy & 1.15.2 (\texttt{solve\_ivp} RK45, \texttt{root}, \texttt{least\_squares}) \\
+Web Backend & FastAPI \& Uvicorn & 0.135.3 / 0.44.0 (REST API, Pydantic 2.12.5) \\
+Visualization & Matplotlib \& Pandas & 3.7.2 / 2.2.3 (vector PDF/PNG plots, CSV aggregation) \\
+Testing & Pytest & 9.2.0 (21 unit, mathematical, and API tests) \\
+Containerization & Docker & \texttt{python:3.11-slim} multi-layer image \& Compose \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Core Kernel Implementation Details}
+The computational engine resides inside the modular Python package \texttt{hqr\_gnf/}. Rather than relying on black-box QR wrappers that mask intermediate reflectors, \texttt{hqr\_gnf/householder.py} implements Blue's norm scaling, Householder reflector construction, matrix-free projections, and backward substitution explicitly. \Cref{lst:matrix_free} illustrates the $4mn$-flop dyadic application of $Q^\top$ without instantiating $Q \in \mathbb{R}^{m\times m}$.
+
+\begin{lstlisting}[language=Python, caption={Matrix-free application of $Q^\top$ in \texttt{hqr\_gnf/householder.py} ($\mathcal{O}(mn)$ flops).}, label={lst:matrix_free}]
+def apply_q_transpose(reflectors: List[np.ndarray], gammas: List[float], b: np.ndarray) -> np.ndarray:
+    c = b.copy().astype(np.float64)
+    m, n = len(c), len(reflectors)
+    for j in range(n):
+        u, gamma = reflectors[j], gammas[j]
+        if gamma != 0.0:
+            sub_c = c[j:m]
+            c[j:m] -= (gamma * float(np.dot(u, sub_c))) * u
+    return c
+\end{lstlisting}
+
+\section{Benchmark Models and Data Generation}
+Three distinct synthetic and physical inverse testbeds (\texttt{benchmarks/}) were implemented with deterministic random seeds (\texttt{seed = 42}) for exact reproducibility:
+
+\subsection{Controllable Ill-Conditioned Non-Linear Benchmark}
+Implemented in \texttt{benchmarks/synthetic.py}, this benchmark constructs $F: \mathbb{R}^n \to \mathbb{R}^m$ ($m = 40$, $n = 15$) via:
+\begin{equation}
+F(x) = A x + 0.5 \tanh(Ax) + 0.1 \bigl[x_1^2, \dots, x_n^2, 0, \dots, 0\bigr]^\top,
+\label{eq:bench_synth}
+\end{equation}
+where $A = U \operatorname{diag}(\sigma_1, \dots, \sigma_n) V^\top$ has orthonormal factors $U, V$ and prescribed geometric singular value decay $\sigma_i = (\kappa_{\mathrm{target}})^{-(i-1)/(n-1)}$ spanning $\kappa_{\mathrm{target}} \in \{10^2, 10^4, 10^6, 10^8, 10^{10}, 10^{12}, 10^{14}\}$. Clean outputs $y_{\mathrm{clean}} = F(x_{\mathrm{true}})$ are perturbed by additive Gaussian noise $\eta \sim \mathcal{N}(0, \sigma^2 I)$ with $\sigma = 10^{-4}$, and initial guesses are perturbed around $x_{\mathrm{true}}$ with standard deviation $0.5$.
+
+\subsection{1D Non-Linear Elliptic Boundary Value Problem}
+Implemented in \texttt{benchmarks/bvp\_1d.py}, this model captures steady-state nonlinear diffusion-reaction on $s \in (0, 1)$ discretized across $N_{\mathrm{grid}} = 40$ nodes ($m = 38$ interior observations) with Dirichlet boundaries $u(0) = u(1) = 0$:
+\begin{equation}
+-\frac{d}{ds}\left(a(s)\frac{du}{ds}\right) + u(s)^3 = 10\sin(\pi s), \qquad a(s) = 0.5 + \max\left(\sum_{k=1}^{10} x_k \phi_k(s), \, 0.05\right),
+\label{eq:bench_bvp}
+\end{equation}
+where $\{\phi_k(s)\}_{k=1}^{10}$ are Gaussian radial basis functions (width $0.15$) centered across $[0.1, 0.9]$. Each forward evaluation solves the nonlinear discretized finite-difference system via \texttt{scipy.optimize.root(..., method="hybr")}, and observations carry Gaussian noise $\sigma = 10^{-4}$.
+
+\subsection{2D Electrical Impedance Tomography}
+Implemented in \texttt{benchmarks/eit\_2d.py}, this testbed simulates $m = 16$ boundary voltage measurements around the unit circle $\Omega \subset \mathbb{R}^2$ parameterized by $n = 12$ interior radial basis conductivity perturbations ($K_{ij} = (\|e_i - c_j\|_2^2 + 0.1)^{-1}$):
+\begin{equation}
+F(x) = v_{\mathrm{base}} + Kx - 0.2 \tanh(Kx), \qquad v_{\mathrm{base}, i} = 2 \sin(\theta_i),
+\label{eq:bench_eit}
+\end{equation}
+with a ground-truth dipole anomaly ($x_{\mathrm{true}, 1} = 2.0$, $x_{\mathrm{true}, 2} = -1.5$) and additive sensor noise $\sigma = 10^{-4}$.
+
+\section{Hyperparameter Configuration and Evaluation Metrics}
+To maintain fairness across comparisons, all iterative optimizers were configured with gradient tolerance $\epsilon_{\mathrm{grad}} = 10^{-6}$ and $K_{\max} = 60$ iterations (with \texttt{ContinuousQRNeuralFlow} integrated over $t \in [0, 15.0]\text{ s}$ at $\epsilon_{\mathrm{grad}} = 10^{-5}$). First-order baselines used Armijo $(c_1 = 10^{-4}, \tau = 0.5)$, Polyak $(\text{lr} = 10^{-2}, \beta = 0.85)$, and ADAM $(\text{lr} = 2\times 10^{-2}, \beta_1 = 0.9, \beta_2 = 0.999)$. Performance was evaluated using final residual norm $\|r(x^*)\|_2$, gradient stationarity $\|\nabla f(x^*)\|_2$, maximum observed condition number $\max_k \kappa_k$, iteration count, and wall-clock runtime.
+
+\section{Automated Verification and Deployment Infrastructure}
+A 21-test Pytest suite validates dynamic-range Blue's norm scaling ($10^{-120}$ and $10^{120}$), elementary reflector orthogonality ($H^2 = I$), QR reconstruction accuracy ($\|A - Q_1 \hat{R}\|_F / \|A\|_F < 10^{-13}$), condition invariance ($\kappa(\hat{R}) = \kappa(A)$ vs.\ $\kappa(A^\top A) = \kappa(A)^2$), finite-difference Jacobian agreement, end-to-end optimizer convergence, and all FastAPI REST endpoints. GitHub Actions CI (\texttt{.github/workflows/ci.yml}) automates testing across Python 3.10/3.11 and Docker image verification.

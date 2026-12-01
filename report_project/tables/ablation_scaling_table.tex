@@ -1,0 +1,19 @@
+\begin{table}[H]
+\centering
+\caption{Ablation 2: Matrix-Free Reflector Projection vs.\ Explicit $Q \in \mathbb{R}^{m\times m}$ Scaling ($n=20$)}
+\label{tab:ablation_scaling}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{rrrrrrr}
+\toprule
+\textbf{$m$} & \textbf{Matrix-Free (ms)} & \textbf{Explicit $Q$ (ms)} & \textbf{Speedup} & \textbf{Mem.\ MF (KB)} & \textbf{Mem.\ Explicit (KB)} & \textbf{$\|c_{\mathrm{MF}} - c_{\mathrm{exp}}\|_2$} \\
+\midrule
+50 & 0.0544 & 0.264 & 4.8$\times$ & 6.33 & 19.53 & 2.82e-15 \\
+100 & 0.0567 & 1.177 & 20.8$\times$ & 14.14 & 78.12 & 5.22e-15 \\
+250 & 0.0579 & 3.320 & 57.4$\times$ & 37.58 & 488.28 & 7.91e-15 \\
+500 & 0.0646 & 27.573 & 427.0$\times$ & 76.64 & 1953.12 & 1.18e-14 \\
+1000 & 0.0767 & 143.267 & 1866.9$\times$ & 154.77 & 7812.50 & 1.85e-14 \\
+2000 & 0.0846 & 586.789 & 6934.8$\times$ & 311.02 & 31250.00 & 3.77e-14 \\
+\bottomrule
+\end{tabular}
+\end{table}
