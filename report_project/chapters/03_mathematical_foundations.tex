@@ -1,104 +1,60 @@
 \chapter{Theoretical Foundations and Mathematical Background}
 \label{ch:math_foundations}
 
-This chapter establishes the mathematical theory connecting non-convex optimization fundamentals from MA402 with the backward-stable orthogonal factorization and dynamical systems framework from the IIT Indore GIAN course.
+\section{Optimality Conditions and Non-Linear Least Squares}
+Let $f: \mathbb{R}^n \to \mathbb{R}$ be twice continuously differentiable ($f \in C^2(\mathbb{R}^n)$). For the unconstrained program $\min_{x \in \mathbb{R}^n} f(x)$, the directional derivative along $d \in \mathbb{R}^n$ is $D_d f(x^*) = \langle \nabla f(x^*), d \rangle$. Because both $\pm d$ are feasible in $\mathbb{R}^n$, the \textbf{First-Order Necessary Condition (FONC)} requires $\nabla f(\hat{x}) = 0$~\cite{nocedal2006numerical}. Under non-convexity, $\nabla f(\hat{x}) = 0$ also admits saddle points and maxima; strict local minimality is certified by the \textbf{Second-Order Sufficient Condition (SOSC)}: $\nabla f(\hat{x}) = 0$ and $\nabla^2 f(\hat{x}) \succ 0$.
 
-\section{Unconstrained Optimization and Optimality Conditions}
-Let $f: \mathbb{R}^n \to \mathbb{R}$ be twice continuously differentiable ($f \in C^2(\mathbb{R}^n)$). The unconstrained optimization problem is:
+For residual vector $r(x) = F(x) - y^\delta \in \mathbb{R}^m$ ($m \ge n$) and $f(x) = \frac{1}{2}\|r(x)\|_2^2$, the gradient and Hessian are:
 \begin{equation}
-\min_{x \in \mathbb{R}^n} \; f(x).
-\label{eq:unconstrained_opt}
+\nabla f(x) = J(x)^\top r(x), \qquad \nabla^2 f(x) = J(x)^\top J(x) + \sum_{i=1}^m r_i(x) \nabla^2 r_i(x),
+\label{eq:nls_grad_hess}
 \end{equation}
-A point $\hat{x} \in \mathbb{R}^n$ is a \emph{local minimizer} if there exists $\epsilon > 0$ such that $f(\hat{x}) \le f(x)$ for all $x \in \mathcal{B}_\epsilon(\hat{x}) = \{x \in \mathbb{R}^n : \|x - \hat{x}\|_2 < \epsilon\}$, and a \emph{global minimizer} if $f(\hat{x}) \le f(x)$ for all $x \in \mathbb{R}^n$.
+where $J(x) = \nabla F(x) \in \mathbb{R}^{m \times n}$. Whenever residuals $r_i(x)$ are nonzero, the curvature term $S(x) = \sum_{i=1}^m r_i(x)\nabla^2 r_i(x)$ can become indefinite, creating non-convex stationary topology even though $J(x)^\top J(x) \succeq 0$.
 
-For any direction $d \in \mathbb{R}^n$, the directional derivative of $f$ at $x^*$ is $D_d f(x^*) = \langle \nabla f(x^*), d \rangle$. Since both $d$ and $-d$ are feasible in $\mathbb{R}^n$, the \textbf{First-Order Necessary Condition (FONC)} (Fermat's stationary law) requires~\cite{nocedal2006numerical}:
-\begin{equation}
-\nabla f(\hat{x}) = 0.
-\label{eq:fonc}
-\end{equation}
-When $f$ is non-convex, \eqref{eq:fonc} is necessary but not sufficient; points satisfying $\nabla f(\hat{x}) = 0$ may be local minima, local maxima, or saddle points where the Hessian $\nabla^2 f(\hat{x})$ is indefinite. The \textbf{Second-Order Necessary Condition (SONC)} requires $\nabla^2 f(\hat{x}) \succeq 0$ (positive semidefinite), whereas $\nabla f(\hat{x}) = 0$ together with $\nabla^2 f(\hat{x}) \succ 0$ (strictly positive definite) provides a \textbf{Second-Order Sufficient Condition (SOSC)} for a strict local minimizer~\cite{nocedal2006numerical}.
-
-\section{Non-Linear Least Squares: Gradient and Hessian}
-For residual mapping $r(x) = F(x) - y^\delta \in \mathbb{R}^m$ ($m \ge n$) and objective $f(x) = \frac{1}{2}\|r(x)\|_2^2 = \frac{1}{2}\sum_{i=1}^m r_i(x)^2$, the exact gradient and Hessian are:
-\begin{align}
-\nabla f(x) &= J(x)^\top r(x), \label{eq:nls_grad} \\
-\nabla^2 f(x) &= J(x)^\top J(x) + \sum_{i=1}^m r_i(x) \nabla^2 r_i(x), \label{eq:nls_hess}
-\end{align}
-where $J(x) = \nabla F(x) \in \mathbb{R}^{m \times n}$ has entries $J_{ij}(x) = \partial F_i(x) / \partial x_j$. Even though $J(x)^\top J(x) \succeq 0$ is always positive semidefinite, the second-order residual-curvature term $S(x) = \sum_{i=1}^m r_i(x) \nabla^2 r_i(x)$ can introduce negative eigenvalues whenever $r(x) \neq 0$, making $f(x)$ genuinely non-convex.
-
-\section{Steepest Descent, Kantorovich Bound, and Armijo Backtracking}
-A direction $d_k \in \mathbb{R}^n$ is a descent direction at $x_k$ if $\langle \nabla f(x_k), d_k \rangle < 0$. By Cauchy--Schwarz, the unit direction achieving maximum instantaneous decrease is $d_k = -\nabla f(x_k)/\|\nabla f(x_k)\|_2$. Under \emph{Exact Line Search (ELS)}, step length $\alpha_k = \arg\min_{\alpha > 0} f(x_k - \alpha g_k)$ satisfies $\phi_k'(\alpha_k) = 0$, enforcing orthogonality between consecutive gradients:
-\begin{equation}
-\langle \nabla f(x_{k+1}), \nabla f(x_k) \rangle = 0.
-\label{eq:sd_ortho}
-\end{equation}
-On a strictly convex quadratic model $f(x) = \frac{1}{2}x^\top A x - b^\top x + c$ with $A \succ 0$ and Lyapunov error $V(x) = f(x) - f(\hat{x}) = \frac{1}{2}(x-\hat{x})^\top A (x-\hat{x})$, steepest descent contracts the error according to $V(x_{k+1}) = (1 - \sigma_k)V(x_k)$, where $\sigma_k = \frac{(g_k^\top g_k)^2}{(g_k^\top A g_k)(g_k^\top A^{-1} g_k)}$. Applying the Rayleigh quotient bounds $\lambda_{\min}(A) \le \frac{x^\top A x}{x^\top x} \le \lambda_{\max}(A)$ and the \textbf{Kantorovich inequality} yields the worst-case linear contraction rate:
+\section{Steepest Descent, Kantorovich Bound, and Normal Equations}
+In steepest descent ($d_k = -\nabla f(x_k)$) with exact line search $\alpha_k = \arg\min_{\alpha > 0} f(x_k - \alpha g_k)$, consecutive gradients are strictly orthogonal: $\langle \nabla f(x_{k+1}), \nabla f(x_k) \rangle = 0$. On a strictly convex quadratic model $f(x) = \frac{1}{2}x^\top A x - b^\top x + c$ ($A \succ 0$) with Lyapunov error $V(x) = f(x) - f(\hat{x}) = \frac{1}{2}(x-\hat{x})^\top A(x-\hat{x})$, applying Rayleigh quotient bounds $\lambda_{\min}(A) \le \frac{x^\top Ax}{x^\top x} \le \lambda_{\max}(A)$ and the \textbf{Kantorovich inequality} yields the linear contraction bound~\cite{nocedal2006numerical}:
 \begin{equation}
 V(x_{k+1}) \le \left(\frac{\kappa(A) - 1}{\kappa(A) + 1}\right)^2 V(x_k), \qquad \kappa(A) = \frac{\lambda_{\max}(A)}{\lambda_{\min}(A)}.
 \label{eq:kantorovich}
 \end{equation}
-For fixed step length $x_{k+1} = x_k - \alpha g_k$, convergence holds if and only if $0 < \alpha < 2 / \lambda_{\max}(A)$. Because exact 1D minimization is intractable for general non-linear problems, practical implementations use the \textbf{Armijo condition}~\cite{armijo1966minimization}:
+In practice, backtracking enforces the \textbf{Armijo condition}~\cite{armijo1966minimization}:
 \begin{equation}
 f(x_k + \alpha d_k) \le f(x_k) + c_1 \alpha \langle \nabla f(x_k), d_k \rangle, \qquad c_1 \in (0, 1),
 \label{eq:armijo}
 \end{equation}
-shrinking $\alpha \leftarrow \tau \alpha$ ($\tau \in (0, 1)$) until sufficient decrease holds. Yet even with Armijo backtracking, when $A = J^\top J$, \eqref{eq:kantorovich} suffers from $\kappa(J^\top J) = \kappa(J)^2$, causing the geometric zig-zagging shown in \Cref{fig:householder_geometry}(a).
+halving $\alpha \leftarrow \tau \alpha$ ($\tau \in (0,1)$) until sufficient decrease holds. Meanwhile, linearizing $r(x_k + p) \approx r_k + J_k p$ gives the Gauss--Newton normal equations $J_k^\top J_k p_k = -J_k^\top r_k$. By the Rank-Nullity Theorem, $\operatorname{Null}(J_k^\top J_k) = \operatorname{Null}(J_k)$ and $J_k^\top J_k \succ 0$ when $\operatorname{rank}(J_k) = n$. However, using the SVD $J_k = U\Sigma V^\top$, $J_k^\top J_k = V\Sigma^2 V^\top$ yields $\kappa(J_k^\top J_k) = \kappa(J_k)^2$, producing floating-point solution error $\mathcal{O}(\kappa(J_k)^2 \epsilon_{\mathrm{mach}})$ and causing zig-zagging or catastrophic cancellation once $\kappa(J_k) \ge 10^8$ (\Cref{fig:householder_geometry}(a))~\cite{trefethen1997numerical,higham2002accuracy}.
 
 \input{figures/diagrams/householder_geometry}
 
-\section{Normal Equations, Rank-Nullity, and Condition Squaring}
-Linearizing $r(x_k + p) \approx r_k + J_k p$ gives the Gauss--Newton subproblem $\min_p \frac{1}{2}\|J_k p + r_k\|_2^2$, whose FONC produces the normal equations $J_k^\top J_k p_k = -J_k^\top r_k$. By the Rank-Nullity Theorem, $\operatorname{Null}(J_k^\top J_k) = \operatorname{Null}(J_k)$ and $\operatorname{rank}(J_k^\top J_k) = \operatorname{rank}(J_k)$. If $J_k$ has full column rank $n$, $J_k^\top J_k$ is symmetric positive definite and the subproblem has a unique minimizer. However, if $J_k = U \Sigma V^\top$ is the singular value decomposition with singular values $\sigma_1 \ge \dots \ge \sigma_n > 0$, then $J_k^\top J_k = V \Sigma^2 V^\top$, yielding $\kappa(J_k^\top J_k) = (\sigma_1 / \sigma_n)^2 = \kappa(J_k)^2$. Standard perturbation theory~\cite{trefethen1997numerical,higham2002accuracy} shows that solving via normal equations produces relative error bounded by $\mathcal{O}(\kappa(J_k)^2 \epsilon_{\mathrm{mach}})$, failing catastrophically once $\kappa(J_k) \ge 10^8$.
+\section{Householder QR Factorization, Blue's Scaling, and Lyapunov Flow}
+An elementary Householder reflector defined by nonzero $u \in \mathbb{R}^q$ is $H = I - \gamma u u^\top$ with $\gamma = 2/(u^\top u)$~\cite{householder1958unitary}.
 
-\section{Householder Reflectors, Blue's Scaling, and Backward Stability}
-Following the GIAN curriculum~\cite{householder1958unitary,trefethen1997numerical,golub2013matrix}, an elementary Householder reflector is defined by a nonzero vector $u \in \mathbb{R}^q$ as:
-\begin{equation}
-H = I - \gamma u u^\top, \qquad \gamma = \frac{2}{u^\top u}.
-\label{eq:householder_def}
-\end{equation}
-\begin{theorem}[Properties and Target Reflection~\cite{householder1958unitary,golub2013matrix}]
-The matrix $H$ in \eqref{eq:householder_def} is symmetric ($H^\top = H$), orthogonal ($H^\top H = I$), involutory ($H^2 = I$), and satisfies $\det(H) = -1$. Given any nonzero $x \in \mathbb{R}^q$, choosing $\rho = -\operatorname{sign}(x_1)\|x\|_2$ and $u = x - \rho e_1$ yields $Hx = [\rho, 0, \dots, 0]^\top$ while avoiding floating-point cancellation in $u_1 = x_1 - \rho$.
+\begin{theorem}[Properties and Cancellation-Free Target Reflection~\cite{householder1958unitary,golub2013matrix}]
+The reflector $H = I - \gamma u u^\top$ is symmetric, orthogonal ($H^\top H = I$), involutory ($H^2 = I$), and satisfies $\det(H) = -1$. For any nonzero $x \in \mathbb{R}^q$, setting $\rho = -\operatorname{sign}(x_1)\|x\|_2$ and $u = x - \rho e_1$ yields $Hx = \rho e_1$ without subtractive cancellation.
 \label{thm:householder}
 \end{theorem}
 
 \begin{proof}
-Since $H^\top = I - \gamma u u^\top = H$, we have $H^\top H = I - 2\gamma u u^\top + \gamma^2 u (u^\top u) u^\top = I$ using $\gamma u^\top u = 2$. Moreover, $u^\top u = (x - \rho e_1)^\top (x - \rho e_1) = \|x\|_2^2 - 2\rho x_1 + \rho^2 = 2\rho(\rho - x_1) = -2\rho u_1$, where $\rho^2 = \|x\|_2^2$. Hence $Hx = x - \frac{2 u^\top x}{u^\top u} u = x - u = \rho e_1$. Choosing $\rho = -\operatorname{sign}(x_1)\|x\|_2$ guarantees $x_1$ and $-\rho$ share the same sign, preventing subtractive cancellation.
+Since $H^\top = H$ and $\gamma u^\top u = 2$, $H^\top H = I - 2\gamma u u^\top + \gamma^2 u (u^\top u) u^\top = I$. Moreover, $u^\top u = \|x\|_2^2 - 2\rho x_1 + \rho^2 = 2\rho(\rho - x_1) = -2\rho u_1$, so $Hx = x - \frac{2 u^\top x}{u^\top u} u = x - u = \rho e_1$. Choosing $\rho = -\operatorname{sign}(x_1)\|x\|_2$ ensures $x_1$ and $-\rho$ share signs.
 \end{proof}
 
-To evaluate $\|x\|_2$ across extreme floating-point exponents without premature underflow ($|x_i| < 10^{-19}$ squared) or overflow ($|x_i| > 10^{154}$ squared), Blue's scaling~\cite{blue1978portable} extracts $\beta = \max_{1\le i \le q} |x_i|$ and evaluates $\|x\|_2 = \beta \sqrt{\sum_{i=1}^q (x_i / \beta)^2}$.
+To prevent exponent underflow/overflow when evaluating $\|x\|_2$, Blue's scaling~\cite{blue1978portable} computes $\beta = \max_i |x_i|$ and $\|x\|_2 = \beta \sqrt{\sum_i (x_i/\beta)^2}$. Applying $n$ reflectors to $J_k \in \mathbb{R}^{m\times n}$ ($m \ge n$) yields $J_k = Q_{k,1}\hat{R}_k$ with upper triangular $\hat{R}_k \in \mathbb{R}^{n\times n}$ and $Q_{k,1}^\top Q_{k,1} = I_n$. By 2-norm unitary invariance, $\|J_k p + r_k\|_2^2 = \|\hat{R}_k p + Q_{k,1}^\top r_k\|_2^2 + \|Q_{k,2}^\top r_k\|_2^2$, reducing the step to $\hat{R}_k p_k = -Q_{k,1}^\top r_k$ where $\kappa(\hat{R}_k) = \kappa(J_k)$ and relative error scales linearly as $\mathcal{O}(\kappa(J_k)\epsilon_{\mathrm{mach}})$~\cite{trefethen1997numerical,higham2002accuracy}.
 
-Applying $n$ reflectors sequentially to $J_k \in \mathbb{R}^{m \times n}$ ($m \ge n$) gives the rectangular QR factorization:
-\begin{equation}
-J_k = Q_k \begin{bmatrix} \hat{R}_k \\ 0 \end{bmatrix} = Q_{k,1} \hat{R}_k, \qquad Q_k = H_1 H_2 \cdots H_n \in \mathbb{R}^{m \times m},
-\label{eq:rect_qr}
-\end{equation}
-where $\hat{R}_k \in \mathbb{R}^{n \times n}$ is upper triangular and $Q_{k,1} \in \mathbb{R}^{m \times n}$ satisfies $Q_{k,1}^\top Q_{k,1} = I_n$. By unitary invariance of the Euclidean norm:
-\begin{equation}
-\|J_k p + r_k\|_2^2 = \|Q_k^\top (J_k p + r_k)\|_2^2 = \|\hat{R}_k p + Q_{k,1}^\top r_k\|_2^2 + \|Q_{k,2}^\top r_k\|_2^2,
-\label{eq:qr_ls}
-\end{equation}
-so the least squares step solves $\hat{R}_k p_k = -Q_{k,1}^\top r_k$ directly by backward substitution. Because orthogonal matrices preserve all singular values, $\kappa(\hat{R}_k) = \kappa(J_k)$. By Wilkinson's backward error analysis~\cite{trefethen1997numerical,higham2002accuracy}, the computed QR factors satisfy $\widehat{Q}_k \widehat{R}_k = J_k + E_k$ with $\|E_k\|_2 / \|J_k\|_2 \le c \cdot n \cdot \epsilon_{\mathrm{mach}}$, yielding relative solution error $\mathcal{O}(\kappa(J_k)\epsilon_{\mathrm{mach}})$ instead of $\mathcal{O}(\kappa(J_k)^2 \epsilon_{\mathrm{mach}})$.
-
-\section{Continuous-Time Neural Dynamical Flow and Lyapunov Stability}
-Connecting the GIAN ZNN/GNN continuous neural dynamics~\cite{zhang2005design,stanimirovic2022recurrent} to non-linear least squares, we define the continuous-time Householder-QR state evolution:
+Inspired by continuous recurrent neural optimization models~\cite{zhang2005design,stanimirovic2022recurrent}, we also formulate the continuous-time QR flow:
 \begin{equation}
 \dot{x}(t) = -\hat{R}(x(t))^{-1} Q_1(x(t))^\top r(x(t)).
 \label{eq:continuous_flow}
 \end{equation}
 
-\begin{theorem}[Lyapunov Energy Dissipation of Continuous QR Flow]
-Along any differentiable trajectory $x(t)$ satisfying \eqref{eq:continuous_flow} where $J(x(t))$ has full column rank, the Lyapunov energy candidate $\mathcal{V}(x) = \frac{1}{2}\|r(x)\|_2^2$ satisfies $\frac{d\mathcal{V}}{dt} \le 0$ unconditionally, with $\frac{d\mathcal{V}}{dt} = 0$ if and only if $x(t)$ is a first-order stationary point of \eqref{eq:nls_intro}.
+\begin{theorem}[Lyapunov Energy Dissipation]
+Along any differentiable trajectory $x(t)$ satisfying \eqref{eq:continuous_flow} with full-rank $J(x(t))$, the Lyapunov candidate $\mathcal{V}(x) = \frac{1}{2}\|r(x)\|_2^2$ satisfies $\frac{d\mathcal{V}}{dt} = -\|Q_1(x(t))^\top r(x(t))\|_2^2 \le 0$, vanishing if and only if $\nabla f(x(t)) = 0$.
 \label{thm:lyapunov}
 \end{theorem}
 
 \begin{proof}
-Differentiating $\mathcal{V}(x(t))$ along $x(t)$ via the chain rule and substituting \eqref{eq:nls_grad} and \eqref{eq:rect_qr}:
+Using \eqref{eq:nls_grad_hess} and $J(x)^\top = \hat{R}(x)^\top Q_1(x)^\top$, the chain rule gives:
 \[
-\frac{d\mathcal{V}}{dt} = \langle \nabla f(x(t)), \dot{x}(t) \rangle = \bigl\langle \hat{R}(x)^\top Q_1(x)^\top r(x), \; -\hat{R}(x)^{-1} Q_1(x)^\top r(x) \bigr\rangle.
+\frac{d\mathcal{V}}{dt} = \langle \nabla f(x), \dot{x} \rangle = \bigl\langle \hat{R}(x)^\top Q_1(x)^\top r(x), \; -\hat{R}(x)^{-1} Q_1(x)^\top r(x) \bigr\rangle = -\|Q_1(x)^\top r(x)\|_2^2 \le 0.
 \]
-Using $\langle A^\top u, v \rangle = \langle u, A v \rangle$, the invertible triangular matrices cancel:
-\begin{equation}
-\frac{d\mathcal{V}}{dt} = -\bigl\langle Q_1(x)^\top r(x), \; \hat{R}(x)\hat{R}(x)^{-1} Q_1(x)^\top r(x) \bigr\rangle = -\|Q_1(x(t))^\top r(x(t))\|_2^2 \le 0.
-\label{eq:lyapunov_decay}
-\end{equation}
-Furthermore, since $\hat{R}(x)$ is nonsingular, $\nabla f(x) = \hat{R}(x)^\top Q_1(x)^\top r(x) = 0 \iff Q_1(x)^\top r(x) = 0 \iff \frac{d\mathcal{V}}{dt} = 0$.
+Because $\hat{R}(x)$ is nonsingular, $\nabla f(x) = \hat{R}(x)^\top Q_1(x)^\top r(x) = 0 \iff Q_1(x)^\top r(x) = 0 \iff \frac{d\mathcal{V}}{dt} = 0$.
 \end{proof}

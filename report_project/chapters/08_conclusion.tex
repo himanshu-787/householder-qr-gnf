@@ -2,21 +2,7 @@
 \label{ch:conclusion}
 
 \section{Conclusion}
-This report presented the mathematical design, modular implementation, and empirical verification of \textbf{HQR-GNF} (\emph{Backward-Stable Householder-QR Preconditioned Gauss--Newton Flow}) for non-convex and severely ill-conditioned non-linear inverse problems. Grounded directly in the convergence analysis of \emph{Non-Convex Optimization (MA402)} and the orthogonal factorization and recurrent dynamical systems curriculum of the \emph{IIT Indore GIAN Course}, our framework eliminates the normal-equation condition-squaring bottleneck ($\kappa(J^\top J) = \kappa(J)^2$).
-
-By combining Blue-scaled Householder reflections, matrix-free $4mn$-flop residual projection, backward-substitution solves, Armijo backtracking, and a continuous-time neural ODE formulation, HQR-GNF delivers three verified outcomes:
-\begin{enumerate}
-  \item \textbf{Numerical Resilience:} Maintains linear error scaling $\mathcal{O}(\kappa \epsilon_{\mathrm{mach}})$, achieving $5.18 \times 10^{-10}$ relative error at $\kappa = 10^8$ where undamped normal equations degrade to $10.1\%$ error (and $>300\%$ at $\kappa = 10^{14}$).
-  \item \textbf{Computational Efficiency:} Eliminates $\mathcal{O}(m^2)$ orthogonal storage, yielding a $6,934.8\times$ projection speedup over explicit $Q$ construction at $m = 2000$ and solving 1D Elliptic BVP and 2D EIT inverse models in $4$ and $3$ iterations respectively.
-  \item \textbf{Software Rigor:} Packaged as an open-source, Dockerized, GitHub-hosted (\url{https://github.com/himanshu-787/householder-qr-gnf}) FastAPI and interactive web platform backed by 21 passing automated tests.
-\end{enumerate}
+This project developed and validated \textbf{HQR-GNF}, a backward-stable Householder-QR preconditioned Gauss--Newton optimization framework in both discrete Armijo-backtracked and continuous-time neural ODE formulations for MA402 (Non-Convex Optimization). By replacing normal-equation products $J^\top J$ with Blue-scaled Householder reflections and $4mn$-flop matrix-free projections, HQR-GNF preserves $\kappa(\hat{R}) = \kappa(J)$ and guarantees continuous Lyapunov dissipation $\dot{\mathcal{V}} = -\|Q_1^\top r\|_2^2 \le 0$. Empirically, it achieves $5.18 \times 10^{-10}$ relative error at $\kappa = 10^8$ (where undamped normal equations incur $10.1\%$ error), delivers a $6,934.8\times$ projection speedup over explicit $Q$ construction at $m = 2000$, solves 1D Elliptic BVP and 2D EIT inverse problems in $4$ and $3$ iterations, and ships as a 21-test-verified, Dockerized FastAPI and Plotly/KaTeX platform (\url{https://github.com/himanshu-787/householder-qr-gnf}).
 
 \section{Future Work}
-Several concrete technical extensions arise directly from the limitations identified in \Cref{ch:discussion}:
-\begin{itemize}
-  \item \textbf{Column-Pivoted Rank-Revealing QR (QRCP):} Incorporating column pivoting ($J P = Q R$) to compute minimum-norm Moore--Penrose generalized inverse steps in strictly rank-deficient inverse problems without explicit SVD.
-  \item \textbf{Blocked Compact-WY Householder Kernels:} Implementing C++20 / OpenMP Level-3 BLAS blocked reflector updates ($Q = I - Y T Y^\top$) via \texttt{pybind11} to scale efficiently to $n > 10^4$ parameters.
-  \item \textbf{Hybrid Curvature Correction for Large-Residual Problems:} Integrating quasi-Newton BFGS/SR1 secant approximations of $S(x) = \sum r_i(x)\nabla^2 r_i(x)$ into the QR-preconditioned step when residuals remain non-negligible.
-  \item \textbf{Inertial Second-Order ZNN Extensions:} Coupling Polyak heavy-ball inertial dynamics ($\ddot{x} + \alpha \dot{x} + \nabla f(x) = 0$) with continuous QR flow to accelerate escape from non-convex strict saddle points.
-  \item \textbf{Hardware EIT Validation:} Applying HQR-GNF to physical open-source EIT tank datasets (such as EIDORS phantom measurements) under non-Gaussian measurement artifacts.
-\end{itemize}
+Planned extensions include: (i) integrating column-pivoted rank-revealing QR ($J P = Q R$) for strictly rank-deficient systems; (ii) implementing C++20/OpenMP blocked compact-WY Householder kernels ($Q = I - Y T Y^\top$) via \texttt{pybind11} for $n > 10^4$; (iii) augmenting the Gauss--Newton Hessian with BFGS/SR1 secant corrections for large-residual non-convex problems; and (iv) validating against physical hardware EIT phantom datasets.

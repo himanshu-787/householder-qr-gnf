@@ -1,33 +1,29 @@
 \begin{figure}[H]
 \centering
 \begin{tikzpicture}[
-  scale=0.96, transform shape,
-  node distance=0.85cm and 0.8cm,
-  box/.style 2 args={rectangle, rounded corners=4pt, draw=#1, fill=#2, thick, align=center, font=\footnotesize, minimum height=0.95cm, inner sep=5pt},
+  scale=0.86, transform shape,
+  node distance=0.6cm and 0.7cm,
+  box/.style 2 args={rectangle, rounded corners=4pt, draw=#1, fill=#2, thick, align=center, font=\footnotesize, minimum height=0.82cm, inner sep=4pt},
   arr/.style={->, >=stealth, thick, draw=black!70}
 ]
-  % Layer 1: UI & CLI
-  \node[box={blue!70!black}{blue!6}, text width=6.3cm] (ui) {\textbf{Interactive Web Dashboard} (\texttt{ui/index.html})\\{\scriptsize Tailwind CSS $\bullet$ Plotly.js $\bullet$ KaTeX Equations}};
-  \node[box={gray!75!black}{gray!8}, text width=5.6cm, right=0.8cm of ui] (cli) {\textbf{Experiment CLI} (\texttt{experiments/run\_all.py})\\{\scriptsize 49-Run Conditioning Sweep \& Ablations}};
+  \node[box={blue!70!black}{blue!6}, text width=6.2cm] (ui) {\textbf{Interactive Web Dashboard} (\texttt{ui/index.html})\\{\scriptsize Tailwind CSS $\bullet$ Plotly.js $\bullet$ KaTeX Equations}};
+  \node[box={gray!75!black}{gray!8}, text width=5.6cm, right=0.7cm of ui] (cli) {\textbf{Experiment CLI} (\texttt{experiments/run\_all.py})\\{\scriptsize 49-Run Conditioning Sweep \& Ablations}};
 
-  % Layer 2: FastAPI
-  \node[box={cyan!70!black}{cyan!6}, text width=6.3cm, below=0.65cm of ui] (api) {\textbf{FastAPI REST Service} (\texttt{api/main.py})\\{\scriptsize \texttt{/health}, \texttt{/api/algorithms}, \texttt{/api/experiments/run}}};
+  \node[box={cyan!70!black}{cyan!6}, text width=6.2cm, below=0.48cm of ui] (api) {\textbf{FastAPI REST Service} (\texttt{api/main.py})\\{\scriptsize \texttt{/health}, \texttt{/api/algorithms}, \texttt{/api/experiments/run}}};
 
-  % Layer 3: Core & Baselines
-  \node[box={teal!70!black}{teal!6}, text width=7.5cm, below=0.75cm of api, xshift=0.9cm] (core) {\textbf{Core Optimization Engine} (\texttt{hqr\_gnf/})\\{\scriptsize \texttt{householder.py} (Blue's Norm, $4nm$ Reflectors) $\bullet$ \texttt{line\_search.py} (Armijo)}\\{\scriptsize \texttt{optimizer.py} (\texttt{HouseholderGaussNewton}) $\bullet$ \texttt{dynamical\_system.py} (RK45 Flow)}};
-  \node[box={orange!75!black}{orange!6}, text width=4.2cm, right=0.6cm of core] (base) {\textbf{Baselines} (\texttt{baselines.py})\\{\scriptsize LM Normal Eq., SD-Armijo,}\\{\scriptsize Polyak, ADAM, SciPy-LM}};
+  \node[box={teal!70!black}{teal!6}, text width=7.5cm, below=0.55cm of api, xshift=0.85cm] (core) {\textbf{Core Optimization Engine} (\texttt{hqr\_gnf/})\\{\scriptsize \texttt{householder.py} (Blue's Norm, $4nm$ Reflectors) $\bullet$ \texttt{line\_search.py} (Armijo)}\\{\scriptsize \texttt{optimizer.py} (\texttt{HouseholderGaussNewton}) $\bullet$ \texttt{dynamical\_system.py} (RK45 Flow)}};
+  \node[box={orange!75!black}{orange!6}, text width=4.2cm, right=0.55cm of core] (base) {\textbf{Baselines} (\texttt{baselines.py})\\{\scriptsize LM Normal Eq., SD-Armijo,}\\{\scriptsize Polyak, ADAM, SciPy-LM}};
 
-  % Layer 4: Benchmarks & Artifacts
-  \node[box={violet!70!black}{violet!6}, text width=7.5cm, below=0.7cm of core] (bench) {\textbf{Benchmark Inverse Problems} (\texttt{benchmarks/})\\{\scriptsize \texttt{synthetic.py} ($\kappa \in [10^2, 10^{15}]$) $\bullet$ \texttt{bvp\_1d.py} (Elliptic PDE) $\bullet$ \texttt{eit\_2d.py} (16-Ch EIT)}};
-  \node[box={black!75}{gray!6}, text width=4.2cm, right=0.6cm of bench] (qa) {\textbf{Verification \& CI/CD}\\{\scriptsize 21 Pytest Cases $\bullet$ CSV/JSON Logs}\\{\scriptsize GitHub Actions $\bullet$ Docker}};
+  \node[box={violet!70!black}{violet!6}, text width=7.5cm, below=0.5cm of core] (bench) {\textbf{Benchmark Inverse Problems} (\texttt{benchmarks/})\\{\scriptsize \texttt{synthetic.py} ($\kappa \in [10^2, 10^{14}]$) $\bullet$ \texttt{bvp\_1d.py} (Elliptic PDE) $\bullet$ \texttt{eit\_2d.py} (16-Ch EIT)}};
+  \node[box={black!75}{gray!6}, text width=4.2cm, right=0.55cm of bench] (qa) {\textbf{Verification \& CI/CD}\\{\scriptsize 21 Pytest Cases $\bullet$ CSV/JSON Logs}\\{\scriptsize GitHub Actions $\bullet$ Docker}};
 
   \draw[arr] (ui) -- (api);
   \draw[arr] (api) -- (core.north west -| api);
-  \draw[arr] (cli.south) -- ++(0,-0.35) -| (core.north east);
-  \draw[arr] (cli.south) -- ++(0,-0.35) -| (base.north);
+  \draw[arr] (cli.south) -- ++(0,-0.25) -| (core.north east);
+  \draw[arr] (cli.south) -- ++(0,-0.25) -| (base.north);
   \draw[arr] (core) -- (bench);
   \draw[arr] (base) -- (qa);
 \end{tikzpicture}
-\caption{Six-layer modular software architecture of the HQR-GNF optimization platform integrating the web dashboard, REST API, matrix-free Householder QR kernel, baseline solvers, and physical inverse problem testbeds.}
+\caption{Six-layer modular software architecture of the HQR-GNF optimization platform integrating the web dashboard, REST API, matrix-free Householder QR kernel, baseline solvers, and inverse problem testbeds.}
 \label{fig:architecture}
 \end{figure}

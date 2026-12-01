@@ -1,16 +1,14 @@
 \begin{figure}[H]
 \centering
-\begin{tikzpicture}[scale=1.05, >=stealth]
+\begin{tikzpicture}[scale=0.92, transform shape, >=stealth]
   % Left panel: Steepest Descent Zig-Zagging in ill-conditioned quadratic valley
   \begin{scope}[shift={(0,0)}]
     \draw[->, gray!60] (-2.2, 0) -- (2.3, 0) node[right, black, font=\footnotesize] {$x_1$};
-    \draw[->, gray!60] (0, -1.6) -- (0, 1.8) node[above, black, font=\footnotesize] {$x_2$};
-    % Eccentric level ellipses
+    \draw[->, gray!60] (0, -1.5) -- (0, 1.7) node[above, black, font=\footnotesize] {$x_2$};
     \draw[gray!55, rotate=18] (0,0) ellipse (2.0 and 0.48);
     \draw[gray!55, rotate=18] (0,0) ellipse (1.35 and 0.32);
     \draw[gray!55, rotate=18] (0,0) ellipse (0.7 and 0.17);
     \fill[black] (0,0) circle (1.6pt) node[below left, font=\scriptsize] {$x^*$};
-    % Zig-zag trajectory
     \coordinate (p0) at (-1.55, 0.55);
     \coordinate (p1) at (-1.15, -0.52);
     \coordinate (p2) at (-0.65, 0.28);
@@ -19,24 +17,21 @@
     \draw[red!75!black, thick, ->] (p1) -- (p2);
     \draw[red!75!black, thick, ->] (p2) -- (p3);
     \fill[red!75!black] (p0) circle (1.5pt) node[above, font=\scriptsize] {$x_0$};
-    \node[font=\footnotesize] at (0, -1.95) {(a) Steepest Descent: $\nabla f(x_{k+1}) \perp \nabla f(x_k)$};
+    \node[font=\footnotesize] at (0, -1.85) {(a) Steepest Descent: $\nabla f(x_{k+1}) \perp \nabla f(x_k)$};
   \end{scope}
 
   % Right panel: Householder Reflection across hyperplane u^\perp
   \begin{scope}[shift={(6.2,0)}]
     \draw[->, gray!60] (-1.2, 0) -- (2.6, 0) node[right, black, font=\footnotesize] {$e_1$};
-    \draw[->, gray!60] (0, -1.5) -- (0, 1.8) node[above, black, font=\footnotesize] {$e_2$};
-    % Hyperplane perpendicular to u
-    \draw[blue!75!black, dashed, thick] (-0.95, -1.25) -- (1.15, 1.52) node[right, font=\scriptsize] {$u^\perp$ (reflecting plane)};
-    % Vector x and reflected y = Hx
+    \draw[->, gray!60] (0, -1.4) -- (0, 1.7) node[above, black, font=\footnotesize] {$e_2$};
+    \draw[blue!75!black, dashed, thick] (-1.25, -0.59) -- (2.15, 1.01) node[above right, font=\scriptsize] {$u^\perp$ (reflecting plane)};
     \draw[->, very thick, black] (0,0) -- (1.2, 1.45) node[right, font=\scriptsize] {$x$};
     \draw[->, very thick, teal!80!black] (0,0) -- (1.88, 0) node[below right, font=\scriptsize] {$Hx = \rho e_1$};
-    % Vector u = x - Hx
-    \draw[->, thick, orange!85!black] (1.88, 0) -- (1.2, 1.45) node[midway, right, font=\scriptsize] {$u = x - \rho e_1$};
+    \draw[->, thick, orange!85!black] (1.88, 0) -- (1.2, 1.45) node[pos=0.30, right, font=\scriptsize] {$u = x - \rho e_1$};
     \draw[gray!65, dotted] (1.2, 1.45) -- (1.88, 0);
-    \node[font=\footnotesize] at (0.7, -1.95) {(b) Householder Reflector: $Hx = (I - \gamma u u^\top)x$};
+    \node[font=\footnotesize] at (0.7, -1.85) {(b) Householder Reflector: $Hx = (I - \gamma u u^\top)x$};
   \end{scope}
 \end{tikzpicture}
-\caption{Geometric contrast between (a) memoryless steepest descent orthogonal zig-zagging in an ill-conditioned valley (Classroom Notes, p.~8) and (b) elementary Householder reflection mapping $x \in \mathbb{R}^m$ onto $\rho e_1$ across $u^\perp$ without distorting the Euclidean 2-norm (GIAN Slides~29--36).}
+\caption{Geometric contrast between (a) steepest descent orthogonal zig-zagging in an ill-conditioned valley~\cite{nocedal2006numerical} and (b) elementary Householder reflection mapping $x \in \mathbb{R}^m$ onto $\rho e_1$ across $u^\perp$ while preserving the Euclidean 2-norm~\cite{householder1958unitary,golub2013matrix}.}
 \label{fig:householder_geometry}
 \end{figure}
