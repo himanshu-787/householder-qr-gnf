@@ -72,14 +72,14 @@ def plot_conditioning_sweep(
         )
 
     # Threshold where normal equations square double-precision condition:
-    ax1.axvline(x=1e8, color="red", linestyle=":", label="Normal Eq. Critical Threshold (kappa^2 = 1e16)")
-    ax1.set_xlabel("Target Jacobian Condition Number $\kappa(J)$")
-    ax1.set_ylabel("Final Residual Norm $\|F(x) - y\|_2$")
+    ax1.axvline(x=1e8, color="red", linestyle=":", label=r"Normal Eq. Critical Threshold ($\kappa^2 = 10^{16}$)")
+    ax1.set_xlabel(r"Target Jacobian Condition Number $\kappa(J)$")
+    ax1.set_ylabel(r"Final Residual Norm $\|F(x) - y\|_2$")
     ax1.set_title("(a) Accuracy Resilience vs. Ill-Conditioning")
     ax1.grid(True)
     ax1.legend(loc="upper left", framealpha=0.9)
 
-    ax2.set_xlabel("Target Jacobian Condition Number $\kappa(J)$")
+    ax2.set_xlabel(r"Target Jacobian Condition Number $\kappa(J)$")
     ax2.set_ylabel("Execution Time (seconds)")
     ax2.set_title("(b) Wall-Clock Computation Time")
     ax2.grid(True)
@@ -124,13 +124,13 @@ def plot_convergence_curves(
 
     ax1.set_xlabel("Iteration Index $k$")
     ax1.set_ylabel("Objective Value $f(x_k)$")
-    ax1.set_title(f"(a) Objective Cost Decay ($\kappa = {target_kappa:.0e}$)")
+    ax1.set_title(rf"(a) Objective Cost Decay ($\kappa = {target_kappa:.0e}$)")
     ax1.grid(True)
     ax1.legend(loc="upper right", framealpha=0.9)
 
     ax2.set_xlabel("Iteration Index $k$")
-    ax2.set_ylabel("Gradient Norm $\|\nabla f(x_k)\|_2$")
-    ax2.set_title(f"(b) Stationarity Gradient Decay ($\kappa = {target_kappa:.0e}$)")
+    ax2.set_ylabel(r"Gradient Norm $\|\nabla f(x_k)\|_2$")
+    ax2.set_title(rf"(b) Stationarity Gradient Decay ($\kappa = {target_kappa:.0e}$)")
     ax2.grid(True)
     ax2.legend(loc="upper right", framealpha=0.9)
 
@@ -170,7 +170,7 @@ def plot_physical_inversion(
     ax1.plot(s_eval, a_true, "k-", linewidth=2.5, label="Ground Truth $a(s)$")
     ax1.plot(s_eval, a_hqr, "b--", linewidth=2.0, label="HQR-GNF (Proposed)")
     ax1.plot(s_eval, a_lm, "r:", linewidth=2.0, label="LM Normal Equations")
-    ax1.set_xlabel("Spatial Coordinate $s \in [0, 1]$")
+    ax1.set_xlabel(r"Spatial Coordinate $s \in [0, 1]$")
     ax1.set_ylabel("Diffusion Coefficient $a(s)$")
     ax1.set_title("(a) 1D Elliptic BVP Diffusion Recovery")
     ax1.grid(True)
